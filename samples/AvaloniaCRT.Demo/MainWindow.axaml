@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AvaloniaCRT.Demo.MainWindow"
+        Title="AvaloniaCRT demo"
+        Width="640" Height="900"
+        MinWidth="420" MinHeight="300">
+  <!-- The effect fills the inside of this border -->
+  <Border x:Name="WindowBorder">
+    <ScrollViewer>
+      <StackPanel Margin="24" Spacing="16">
+
+        <TextBlock Text="AvaloniaCRT" FontSize="30" FontWeight="Bold" />
+        <TextBlock TextWrapping="Wrap"
+                   Text="Everything in this window is drawn through the effect, the dropdowns and tooltips too. Hover a setting's name to see what it does." />
+
+        <!-- Something bright and saturated for the glow and fringing to act on -->
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Border Width="56" Height="32" CornerRadius="4" Background="#FF3B30" />
+          <Border Width="56" Height="32" CornerRadius="4" Background="#34C759" />
+          <Border Width="56" Height="32" CornerRadius="4" Background="#0A84FF" />
+          <Border Width="56" Height="32" CornerRadius="4" Background="#FFD60A" />
+          <Border Width="56" Height="32" CornerRadius="4" Background="White" BorderBrush="Gray" BorderThickness="1" />
+          <Border Width="56" Height="32" CornerRadius="4" Background="Black" BorderBrush="Gray" BorderThickness="1" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+          <TextBlock Grid.Row="0" Text="Theme" VerticalAlignment="Center" />
+          <ComboBox x:Name="ThemeBox" Grid.Row="0" Grid.Column="1" Width="160" SelectedIndex="0">
+            <ComboBoxItem Content="System" />
+            <ComboBoxItem Content="Light" />
+            <ComboBoxItem Content="Dark" />
+          </ComboBox>
+
+          <TextBlock Grid.Row="1" Text="Effect" VerticalAlignment="Center" />
+          <ToggleSwitch x:Name="EnabledSwitch" Grid.Row="1" Grid.Column="1" OnContent="On" OffContent="Off" />
+
+          <TextBlock Grid.Row="2" Text="Kind" VerticalAlignment="Center" />
+          <ComboBox x:Name="KindBox" Grid.Row="2" Grid.Column="1" Width="160">
+            <ComboBoxItem Content="LCD" />
+            <ComboBoxItem Content="CRT" />
+          </ComboBox>
+        </Grid>
+
+        <!-- One row per setting, added in MainWindow.axaml.cs -->
+        <StackPanel x:Name="Sliders" Spacing="4" />
+
+        <Button x:Name="ResetButton" Content="Reset to defaults" />
+
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</Window>

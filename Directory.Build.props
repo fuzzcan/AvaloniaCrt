@@ -1,0 +1,37 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Shared by the packages. Authors, a licence and the repository's address are still to be added
+       before the first publish: nuget.org shows them, and they can't be changed on a published version. -->
+  <PropertyGroup>
+    <Description>Makes a picture look like a photograph of an LCD or CRT screen: pixel grid or scan lines, colour fringing, glow, grain and a CRT's unsteadiness.</Description>
+    <PackageTags>avalonia;skiasharp;shader;crt;lcd;scanlines;retro</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not every public member has a doc comment -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts\packages</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- The version comes from git tags: v1.2.0 is 1.2.0, and commits after it are previews of 1.2.1 -->
+  <PropertyGroup>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>
