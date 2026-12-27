@@ -123,6 +123,9 @@ during development, or shipped as an app's settings page:
 - It is built from standard Avalonia controls, so it follows the app's theme. Its text is English
   only.
 - Each editor sits beside its label when the panel is wide and below it when the panel is narrow.
+- `Part` limits it to some of its rows: `Switch` is the on/off switch, `Presets` is the preset row
+  and `Details` is the individual settings. Panels with different parts can be placed separately,
+  for example `Switch` and `Presets` in a fixed header and `Details` in a scrolling area.
 - It does not scroll by itself, so it belongs in a `ScrollViewer` if it can be taller than its
   container.
 

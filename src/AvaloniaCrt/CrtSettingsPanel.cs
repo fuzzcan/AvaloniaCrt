@@ -7,6 +7,22 @@ using Avalonia.Platform.Storage;
 
 namespace AvaloniaCrt;
 
+/// <summary>The rows of a <see cref="CrtSettingsPanel"/> to show.</summary>
+public enum CrtSettingsPanelPart
+{
+    /// <summary>Every row.</summary>
+    All,
+
+    /// <summary>The on/off switch.</summary>
+    Switch,
+
+    /// <summary>The preset row, with its load, export and restore buttons.</summary>
+    Presets,
+
+    /// <summary>Every individual setting.</summary>
+    Details,
+}
+
 /// <summary>
 /// A settings editor for the CRT effect: a control and a description for every setting, a preset
 /// picker, and buttons to save the settings to a file and load them back. It edits the global
@@ -15,6 +31,8 @@ namespace AvaloniaCrt;
 /// </summary>
 public class CrtSettingsPanel : UserControl
 {
+    public static readonly StyledProperty<CrtSettingsPanelPart> PartProperty = AvaloniaProperty.Register<CrtSettingsPanel, CrtSettingsPanelPart>(nameof(Part));
+
     public static readonly StyledProperty<CrtBoundary?> TargetProperty = AvaloniaProperty.Register<CrtSettingsPanel, CrtBoundary?>(nameof(Target));
 
     // The panel width from which a setting's control is placed beside its label, and the control's
@@ -24,7 +42,17 @@ public class CrtSettingsPanel : UserControl
 
     private static readonly FilePickerFileType SettingsFile = new("CRT settings") { Patterns = ["*.json"] };
 
-    private readonly StackPanel _rows = new() { Spacing = 10 };
+    // The rows of the three parts (see CrtSettingsPanelPart), the dividers between them, and the
+    // panel that holds them all.
+    private readonly StackPanel _switchRows = new() { Spacing = 10 };
+    private readonly StackPanel _presetRows = new() { Spacing = 10 };
+    private readonly StackPanel _detailRows = new() { Spacing = 10 };
+    private readonly Border _afterSwitch = Divider();
+    private readonly Border _afterPresets = Divider();
+    private readonly StackPanel _all = new() { Spacing = 10 };
+
+    // The part that rows are currently being added to.
+    private StackPanel _rows;
 
     // Each action copies the current settings back into its control.
     private readonly List<Action<CrtSettings>> _show = [];
@@ -36,15 +64,24 @@ public class CrtSettingsPanel : UserControl
 
     private bool _wide = true;
 
+    // The description under each setting's name. Their font size follows the panel's.
+    private readonly List<TextBlock> _notes = [];
+
+    // Descriptions are smaller than the panel's text: 12 at the Fluent theme's default size of 14.
+    private double NoteSize => FontSize * 6 / 7;
+
     // True while controls are being updated from the settings, so they do not write the values
     // back.
     private bool _showing;
 
     public CrtSettingsPanel()
     {
+        _rows = _switchRows;
         AddSwitch("Effect", "Turns the CRT effect on or off.", look => look.Enabled, (look, on) => look.Enabled = on);
+        _rows = _presetRows;
         AddPresets();
         _rows.Children.Add(_fileNote);
+        _rows = _detailRows;
         AddMask();
         AddSwitch("Monochrome", "Single-gun, single-phosphor tube, as in a green or amber monitor. Disables the mask and convergence.", look => look.Monochrome, (look, on) => look.Monochrome = on);
         AddPhosphor();
@@ -69,26 +106,11 @@ public class CrtSettingsPanel : UserControl
         AddSlider("Jolt size", "Initial weave amplitude of a jolt, in screen pixels", 0, CrtSettings.MaxJoltSize, l => l.JoltSize, (l, v) => l.JoltSize = v);
         AddSlider("Jolt length", "Time a jolt takes to decay, in seconds", CrtSettings.MinJoltLength, CrtSettings.MaxJoltLength, l => l.JoltLength, (l, v) => l.JoltLength = v);
         AddSlider("Jolt every", "Interval between automatic jolts, in seconds; 0 means only when triggered", 0, CrtSettings.MaxJoltEvery, l => l.JoltEvery, (l, v) => l.JoltEvery = v);
+        AddJolt();
         AddSlider("Frame rate", "Redraws per second while the content is not changing: higher is smoother and uses more GPU time", CrtSettings.MinFrameRate, CrtSettings.MaxFrameRate, l => l.FrameRate, (l, v) => l.FrameRate = Math.Round(v));
 
-        var restore = new Button { Content = "Restore Defaults" };
-        restore.Click += (_, _) => Change(look => new CrtSettings { Enabled = look.Enabled });
-        var jolt = new Button { Content = "Jolt" };
-        jolt.Click += (_, _) =>
-        {
-            if (Target is { } target)
-            {
-                target.Jolt();
-            }
-            else
-            {
-                Crt.Jolt();
-            }
-        };
-        _rows.Children.Add(Divider());
-        _rows.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { restore, jolt } });
-
-        _rows.SizeChanged += (_, e) =>
+        _all.Children.AddRange([_switchRows, _afterSwitch, _presetRows, _afterPresets, _detailRows]);
+        _all.SizeChanged += (_, e) =>
         {
             var wide = e.NewSize.Width >= WideFrom;
             if (wide != _wide)
@@ -100,7 +122,8 @@ public class CrtSettingsPanel : UserControl
                 }
             }
         };
-        Content = _rows;
+        Content = _all;
+        ShowPart();
     }
 
     /// <summary>
@@ -112,6 +135,26 @@ public class CrtSettingsPanel : UserControl
     {
         get => GetValue(TargetProperty);
         set => SetValue(TargetProperty, value);
+    }
+
+    /// <summary>
+    /// Which of the panel's rows are shown. The default is all of them. Panels with different parts
+    /// can be placed in different places, for example the switch and the presets in a fixed header
+    /// and the details in a scrolling area; they stay in step because they edit the same settings.
+    /// </summary>
+    public CrtSettingsPanelPart Part
+    {
+        get => GetValue(PartProperty);
+        set => SetValue(PartProperty, value);
+    }
+
+    private void ShowPart()
+    {
+        var all = Part == CrtSettingsPanelPart.All;
+        _switchRows.IsVisible = all || Part == CrtSettingsPanelPart.Switch;
+        _presetRows.IsVisible = all || Part == CrtSettingsPanelPart.Presets;
+        _detailRows.IsVisible = all || Part == CrtSettingsPanelPart.Details;
+        _afterSwitch.IsVisible = _afterPresets.IsVisible = all;
     }
 
     private CrtSettings Now => Target?.Settings ?? Crt.Settings;
@@ -132,7 +175,18 @@ public class CrtSettingsPanel : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == TargetProperty)
+        if (change.Property == FontSizeProperty)
+        {
+            foreach (var note in _notes)
+            {
+                note.FontSize = NoteSize;
+            }
+        }
+        else if (change.Property == PartProperty)
+        {
+            ShowPart();
+        }
+        else if (change.Property == TargetProperty)
         {
             if (change.OldValue is CrtBoundary before)
             {
@@ -202,7 +256,8 @@ public class CrtSettingsPanel : UserControl
     // available width.
     private TextBlock AddRow(string name, string about, Control control, bool filling = false)
     {
-        var note = new TextBlock { Text = about, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap };
+        var note = new TextBlock { Text = about, FontSize = NoteSize, Opacity = 0.65, TextWrapping = TextWrapping.Wrap };
+        _notes.Add(note);
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = name }, note } };
         control.VerticalAlignment = VerticalAlignment.Center;
         if (_rows.Children.Count > 0)
@@ -268,12 +323,31 @@ public class CrtSettingsPanel : UserControl
         AddRow(name, about, new Grid { ColumnDefinitions = new ColumnDefinitions("*,64"), Children = { slider, value } }, filling: true);
     }
 
-    // The preset picker, with the save and load buttons beside it. Applying a preset keeps the
+    // A button that triggers a jolt on the target boundary, or on every boundary if there is no target.
+    private void AddJolt()
+    {
+        var jolt = new Button { Content = "Jolt" };
+        jolt.Click += (_, _) =>
+        {
+            if (Target is { } target)
+            {
+                target.Jolt();
+            }
+            else
+            {
+                Crt.Jolt();
+            }
+        };
+        AddRow("Jolt now", "Triggers a jolt with the size and length set above.", jolt);
+    }
+
+    // The preset picker, with the load, export and restore buttons in a line below it. Together
+    // they are as wide as a slider, so they line up with the other rows' controls. Applying a preset keeps the
     // current Enabled state and frame rate, which are not properties of a device. The preset stays
     // selected for as long as the other settings still equal it.
     private void AddPresets()
     {
-        var presets = new Dropdown { Width = 220, PlaceholderText = "Custom", ItemsSource = CrtPresets.All };
+        var presets = new Dropdown { HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "Custom", ItemsSource = CrtPresets.All };
         presets.SelectionChanged += (_, _) =>
         {
             if (presets.SelectedItem is CrtPreset preset)
@@ -285,12 +359,20 @@ public class CrtSettingsPanel : UserControl
         load.Click += async (_, _) => await Load();
         var export = new Button { Content = "Export…" };
         export.Click += async (_, _) => await Export();
-        foreach (var control in new Control[] { presets, load, export })
+        var restore = new Button { Content = "Restore Defaults" };
+        restore.Click += (_, _) => Change(look => new CrtSettings { Enabled = look.Enabled, FrameRate = look.FrameRate });
+        // Load and Export share the width that Restore Defaults leaves.
+        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,Auto") };
+        foreach (var button in new[] { load, export, restore })
         {
-            control.Margin = new Thickness(0, 0, 8, 4);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+            Grid.SetColumn(button, buttons.Children.Count);
+            buttons.Children.Add(button);
         }
 
-        var note = AddRow("Preset", "", new WrapPanel { Children = { presets, load, export } });
+        load.Margin = export.Margin = new Thickness(0, 0, 8, 0);
+        var note = AddRow("Preset", "", new StackPanel { Spacing = 8, Children = { presets, buttons } }, filling: true);
         _show.Add(look =>
         {
             var same = look with { Enabled = true };
