@@ -156,22 +156,27 @@ internal sealed class CrtLayer : Control
     // scroll viewer it is partly scrolled out of), in another layer's coordinates.
     private Rect? ShownIn(Visual other, Visual scope)
     {
-        if (this.TranslatePoint(default, other) is not { } at)
+        if (BoundsIn(this, other) is not { } shown)
         {
             return null;
         }
 
-        var shown = new Rect(at, Bounds.Size);
         for (var above = this.GetVisualParent(); above is not null && !ReferenceEquals(above, scope); above = above.GetVisualParent())
         {
-            if (above.ClipToBounds && above.TranslatePoint(default, other) is { } corner)
+            if (above.ClipToBounds && BoundsIn(above, other) is { } clip)
             {
-                shown = shown.Intersect(new Rect(corner, above.Bounds.Size));
+                shown = shown.Intersect(clip);
             }
         }
 
         return shown.Width > 0 && shown.Height > 0 ? shown : null;
     }
+
+    // A visual's bounds in another visual's coordinates. The whole rectangle is transformed, not
+    // only its corner, so that a scale between the two (a LayoutTransformControl, say) is applied
+    // to its size as well.
+    private static Rect? BoundsIn(Visual visual, Visual other) =>
+        visual.TransformToVisual(other) is { } toOther ? new Rect(visual.Bounds.Size).TransformToAABB(toOther) : null;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
