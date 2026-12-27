@@ -2,6 +2,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:AvaloniaCrt.Demo"
              x:Class="AvaloniaCrt.Demo.MainView">
+  <UserControl.Resources>
+    <!-- Draws slider handles as a thin vertical line, as the library's settings panel does -->
+    <x:Double x:Key="SliderHorizontalThumbWidth">4</x:Double>
+    <CornerRadius x:Key="SliderThumbCornerRadius">2</CornerRadius>
+  </UserControl.Resources>
   <!-- The effect is applied to the whole view, including its dropdowns -->
   <CrtBoundary CoversPopups="True">
     <!-- Scales the content by the interface size setting -->

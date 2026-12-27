@@ -76,6 +76,11 @@ public class CrtSettingsPanel : UserControl
 
     public CrtSettingsPanel()
     {
+        // The Fluent theme reads these when it draws a slider's handle. They make the handle a thin
+        // vertical line instead of a circle. Other themes ignore them.
+        Resources["SliderHorizontalThumbWidth"] = 4.0;
+        Resources["SliderThumbCornerRadius"] = new CornerRadius(2);
+
         _rows = _switchRows;
         AddSwitch("Effect", "Turns the CRT effect on or off.", look => look.Enabled, (look, on) => look.Enabled = on);
         _rows = _presetRows;
