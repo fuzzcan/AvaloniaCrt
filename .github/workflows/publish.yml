@@ -11,6 +11,12 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      # Lets the job request the GitHub identity token that nuget.org exchanges for an API key
+      id-token: write
+    env:
+      NUGET_USER: ${{ secrets.NUGET_USER }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,9 +38,18 @@ jobs:
           name: packages
           path: artifacts/packages/*.nupkg
 
-      # Skipped until the repository has a NUGET_API_KEY secret, so a fork or a new clone still builds
+      # Publishing uses nuget.org's Trusted Publishing: nuget.org has a policy that trusts this
+      # workflow file in this repository, and exchanges the job's identity token for an API key
+      # that lasts an hour. No long-lived key is stored. Both steps are skipped until the
+      # repository has a NUGET_USER secret (the nuget.org profile name, not the email address), so
+      # a fork or a new clone still builds.
+      - name: Sign in to nuget.org
+        id: login
+        if: github.event_name == 'push' && env.NUGET_USER != ''
+        uses: NuGet/login@v1
+        with:
+          user: ${{ env.NUGET_USER }}
+
       - name: Publish
-        if: github.event_name == 'push' && env.NUGET_API_KEY != ''
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: dotnet nuget push "artifacts/packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$env:NUGET_API_KEY" --skip-duplicate
+        if: github.event_name == 'push' && env.NUGET_USER != ''
+        run: dotnet nuget push "artifacts/packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate
