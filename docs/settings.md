@@ -6,7 +6,7 @@ copied with `with`. A settings screen can bind to its properties and pass the re
 | Property | Default | Description |
 |---|---|---|
 | `Enabled` | `true` | Turns the effect on or off without discarding the other settings |
-| `LineHeight` | 3 | Scanline height in screen pixels. Below about 3 the beam profile is not visible |
+| `LineHeight` | 1 | Scanline height in screen pixels. At 1 no scanlines are drawn; they are fully visible from about 2.5, and the beam profile shows from about 3 |
 | `SpotSize` | 0.25 | Beam spot width at low brightness, in scanlines. Small values leave black gaps between scanlines |
 | `Bloom` | 0.8 | How much the spot widens at full brightness. 1 doubles its width |
 | `Smear` | 1.5 | Distance the signal takes to respond to a change along a scanline, in screen pixels. Higher values blur edges to the right |
@@ -46,7 +46,7 @@ Crt.Use(CrtPresets.Ibm5151.Settings);
 
 | Preset | Device | Tube |
 |---|---|---|
-| `Default` | A colour television in average condition | Slot mask |
+| `Default` | The default settings: a colour tube with no visible scanlines | Slot mask |
 | `SonyPvm20M2U` | Professional video monitor, 1990s | Aperture grille (Trinitron), 600 lines |
 | `JvcAv27D201` | 27-inch living-room television, early 2000s | Coarse slot mask |
 | `Commodore1084S` | Home-computer monitor from the Amiga era | Slot mask, 0.42 mm pitch |

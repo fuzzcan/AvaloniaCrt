@@ -32,8 +32,11 @@ public sealed record CrtSettings
 {
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Scanline spacing in screen pixels. Below about 3 there is not enough resolution to show the beam profile.</summary>
-    public double LineHeight { get; set; } = 3;
+    /// <summary>
+    /// Scanline spacing in screen pixels. At 1, the default, no scanlines are drawn; they fade in up to
+    /// about 2.5. Below about 3 there is not enough resolution to show the beam profile.
+    /// </summary>
+    public double LineHeight { get; set; } = 1;
 
     /// <summary>Beam spot width at low current, in scanlines. Small values leave black gaps between scanlines.</summary>
     public double SpotSize { get; set; } = 0.25;

@@ -34,7 +34,7 @@ public static class CrtPresets
     /// <summary>The default values of a new <see cref="CrtSettings"/>.</summary>
     public static CrtPreset Default { get; } = new(
         "Default",
-        "A colour television with a slot mask, in average condition.",
+        "The default settings: a colour tube with a slot mask and no visible scanlines.",
         new CrtSettings());
 
     public static CrtPreset SonyPvm20M2U { get; } = new(
