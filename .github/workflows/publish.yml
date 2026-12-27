@@ -52,4 +52,14 @@ jobs:
 
       - name: Publish
         if: github.event_name == 'push' && env.NUGET_USER != ''
-        run: dotnet nuget push "artifacts/packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate
+        # Each package is pushed by its full path, as dotnet nuget push did not expand the
+        # wildcard on the Windows runner ("File does not exist").
+        run: |
+          $packages = Get-ChildItem artifacts/packages/*.nupkg
+          if (-not $packages) { throw "No packages were found in artifacts/packages." }
+          $failed = $false
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
