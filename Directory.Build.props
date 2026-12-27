@@ -14,7 +14,7 @@
     <RepositoryUrl>https://github.com/fuzzcan/AvaloniaCrt</RepositoryUrl>
     <Copyright>Copyright (c) 2026 Chris Stone</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>Makes a picture look as if filmed off a CRT, by following what the tube does: beams sweeping scan lines, a mask over the phosphors, colour fringing, glow, phosphor trails and a weaving picture.</Description>
+    <Description>A CRT shader effect for Avalonia applications and SkiaSharp that simulates how a tube produces its picture: scanlines, phosphor mask, beam convergence, bloom, halation, phosphor persistence and signal noise.</Description>
     <PackageTags>avalonia;skiasharp;shader;crt;scanlines;retro</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

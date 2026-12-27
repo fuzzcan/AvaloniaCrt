@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- A settings page for trying the effect on a window. The README says how to run it. -->
+  <!-- A demo app for trying the effect on a window. See the README for how to run it. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RootNamespace>AvaloniaCrt.Demo</RootNamespace>

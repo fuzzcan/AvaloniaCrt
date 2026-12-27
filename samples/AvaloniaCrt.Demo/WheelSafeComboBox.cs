@@ -4,8 +4,8 @@ using Avalonia.Input;
 namespace AvaloniaCrt.Demo;
 
 /// <summary>
-/// A dropdown the mouse wheel doesn't change while it's shut, so scrolling the page past one can't
-/// alter it. The wheel is left for whatever scrolls the page.
+/// A ComboBox that ignores the mouse wheel while closed, so scrolling the page past it cannot
+/// change its value. The wheel event is left for the page's scroll viewer.
 /// </summary>
 public class WheelSafeComboBox : ComboBox
 {

@@ -1,6 +1,6 @@
 namespace AvaloniaCrt;
 
-/// <summary>Settings to start from, with a name to show for them.</summary>
+/// <summary>A named set of settings.</summary>
 public sealed class CrtPreset
 {
     private readonly CrtSettings _settings;
@@ -14,31 +14,32 @@ public sealed class CrtPreset
 
     public string Name { get; }
 
-    /// <summary>What the device was, and what of it the settings are after.</summary>
+    /// <summary>A description of the device and of the characteristics the settings reproduce.</summary>
     public string Description { get; }
 
-    /// <summary>A copy each time, so changing one doesn't change the preset.</summary>
+    /// <summary>Returns a new copy each time, so modifying it does not change the preset.</summary>
     public CrtSettings Settings => _settings with { };
 
     public override string ToString() => Name;
 }
 
 /// <summary>
-/// Settings after particular CRTs. The kind of mask, the phosphor and whether it's monochrome are
-/// each device's own. The rest is set by its reputation (how sharp, how coarse, how steady), not
-/// measured from one, and sizes are in screen pixels, large enough to see rather than to scale.
+/// Settings modelled on specific CRTs. Each preset's mask type, phosphor colour and monochrome flag
+/// match the real device. The other values are tuned to the device's reputation (sharpness,
+/// coarseness, stability) and are not measurements. Sizes are in screen pixels and are chosen to be
+/// visible, not to scale.
 /// </summary>
 public static class CrtPresets
 {
-    /// <summary>The settings a new <see cref="CrtSettings"/> has.</summary>
+    /// <summary>The default values of a new <see cref="CrtSettings"/>.</summary>
     public static CrtPreset Default { get; } = new(
         "Default",
-        "A colour television with a slot mask, in fair order.",
+        "A colour television with a slot mask, in average condition.",
         new CrtSettings());
 
     public static CrtPreset SonyPvm20M2U { get; } = new(
         "Sony PVM-20M2U",
-        "A professional video monitor of the 1990s: a Trinitron's aperture grille, a tight beam and 600 lines of detail.",
+        "A professional video monitor from the 1990s: Trinitron aperture grille, a tight beam and 600 lines of resolution.",
         new CrtSettings
         {
             Mask = CrtMask.ApertureGrille,
@@ -56,7 +57,7 @@ public static class CrtPresets
 
     public static CrtPreset JvcAv27D201 { get; } = new(
         "JVC AV-27D201",
-        "A 27-inch living-room television of the early 2000s: a coarse slot mask, a beam that blooms and a soft signal.",
+        "A 27-inch living-room television from the early 2000s: a coarse slot mask, strong bloom and a soft signal.",
         new CrtSettings
         {
             Mask = CrtMask.SlotMask,
@@ -76,7 +77,7 @@ public static class CrtPresets
 
     public static CrtPreset Commodore1084S { get; } = new(
         "Commodore 1084S",
-        "The home-computer monitor of the Amiga years: a slot mask at a 0.42 mm pitch, sharper than a television but no finer.",
+        "A home-computer monitor from the Amiga era: a slot mask with a 0.42 mm pitch, sharper than a television but no finer.",
         new CrtSettings
         {
             Mask = CrtMask.SlotMask,
@@ -93,7 +94,7 @@ public static class CrtPresets
 
     public static CrtPreset NecMultiSync3D { get; } = new(
         "NEC MultiSync 3D",
-        "A 14-inch PC monitor of 1990: dots in threes at a 0.28 mm pitch, and scan lines close together.",
+        "A 14-inch PC monitor from 1990: a shadow mask with a 0.28 mm dot pitch and closely spaced scanlines.",
         new CrtSettings
         {
             Mask = CrtMask.ShadowMask,
@@ -112,7 +113,7 @@ public static class CrtPresets
 
     public static CrtPreset SonyGdmFw900 { get; } = new(
         "Sony GDM-FW900",
-        "The 24-inch widescreen Trinitron of 2000, among the finest tubes made: a very fine aperture grille and next to no faults.",
+        "A 24-inch widescreen Trinitron from 2000, regarded as one of the best CRTs made: a very fine aperture grille and very few artefacts.",
         new CrtSettings
         {
             Mask = CrtMask.ApertureGrille,
@@ -132,7 +133,7 @@ public static class CrtPresets
 
     public static CrtPreset Ibm5151 { get; } = new(
         "IBM 5151",
-        "The IBM PC's green text display of 1981. Its P39 phosphor glows long enough to hide flicker, so everything that moves leaves a trail.",
+        "The IBM PC's green text display from 1981. Its P39 phosphor has a long decay that hides flicker, so moving content leaves trails.",
         new CrtSettings
         {
             Monochrome = true,
@@ -148,7 +149,7 @@ public static class CrtPresets
 
     public static CrtPreset AmdekVideo310A { get; } = new(
         "Amdek Video-310A",
-        "A 12-inch amber monitor of 1983, as sat on many an Apple II and PC: P134 phosphor, with a short trail.",
+        "A 12-inch amber monitor from 1983, common on Apple II and PC systems: P134 phosphor with a short trail.",
         new CrtSettings
         {
             Monochrome = true,
@@ -164,7 +165,7 @@ public static class CrtPresets
 
     public static CrtPreset MacintoshPlus { get; } = new(
         "Macintosh Plus",
-        "The 9-inch black-and-white screen built into the compact Macs: a crisp beam on a quick, slightly blue white phosphor.",
+        "The 9-inch black-and-white screen built into the compact Macs: a sharp beam and a fast, slightly blue-white phosphor.",
         new CrtSettings
         {
             Monochrome = true,
@@ -179,8 +180,8 @@ public static class CrtPresets
         });
 
     /// <summary>
-    /// The preset of a name, or null if there's none. Only the letters and digits count, in either
-    /// case, so "IBM 5151", "ibm5151" and "Ibm5151" all find the same one.
+    /// Finds a preset by name, or returns null if there is none. Only letters and digits are
+    /// compared, ignoring case, so "IBM 5151", "ibm5151" and "Ibm5151" all match the same preset.
     /// </summary>
     public static CrtPreset? Find(string? name)
     {
@@ -190,7 +191,7 @@ public static class CrtPresets
 
     private static string Plain(string? name) => new((name ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-    /// <summary>All of them, the default first.</summary>
+    /// <summary>All presets, with the default first.</summary>
     public static IReadOnlyList<CrtPreset> All { get; } =
     [
         Default, SonyPvm20M2U, JvcAv27D201, Commodore1084S, NecMultiSync3D, SonyGdmFw900, Ibm5151, AmdekVideo310A, MacintoshPlus,

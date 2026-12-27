@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- AvaloniaCrt's sources built for Avalonia 11, as a package of its own: a package can't depend on
-       one Avalonia or the other according to which the app uses. -->
+  <!-- AvaloniaCrt's sources built for Avalonia 11 as a separate package, because one package cannot
+       depend on Avalonia 11 or 12 according to which the app uses. -->
   <PropertyGroup>
     <RootNamespace>AvaloniaCrt</RootNamespace>
     <IsPackable>true</IsPackable>

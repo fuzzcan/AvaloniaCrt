@@ -21,14 +21,16 @@ public partial class MainWindow : Window
         };
 
         SizeSlider.ValueChanged += (_, _) => SetInterfaceSize(SizeSlider.Value);
-        // Before the scrolling settings see the wheel, or they'd scroll as well.
+        // Handled before the settings' scroll viewer sees the wheel event, otherwise it would
+        // scroll as well.
         AddHandler(PointerWheelChangedEvent, ZoomWithWheel, RoutingStrategies.Tunnel);
         SetInterfaceSize(1);
 
         TerminalJoltButton.Click += (_, _) => Terminal.Jolt();
     }
 
-    // The interface's size is the demo's own, not one of the effect's settings: 1 is as designed.
+    // The interface size is a demo setting, not one of the effect's settings. 1 is the designed
+    // size.
     private void SetInterfaceSize(double size)
     {
         size = Math.Clamp(Math.Round(size * 10) / 10, SizeSlider.Minimum, SizeSlider.Maximum);

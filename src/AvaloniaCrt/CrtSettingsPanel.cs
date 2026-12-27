@@ -8,16 +8,17 @@ using Avalonia.Platform.Storage;
 namespace AvaloniaCrt;
 
 /// <summary>
-/// Every setting of a CRT, each with a control to change it and a line on what it does, along with
-/// the presets and a way to save the settings to a file and load them back. It changes the
-/// settings every <see cref="CrtBoundary"/> shares, or those of the one it's given as
-/// <see cref="Target"/>. It doesn't scroll: put it in a ScrollViewer where it needs to.
+/// A settings editor for the CRT effect: a control and a description for every setting, a preset
+/// picker, and buttons to save the settings to a file and load them back. It edits the global
+/// settings shared by every <see cref="CrtBoundary"/>, or those of the boundary set as <see
+/// cref="Target"/>. It does not scroll by itself: put it in a ScrollViewer if needed.
 /// </summary>
 public class CrtSettingsPanel : UserControl
 {
     public static readonly StyledProperty<CrtBoundary?> TargetProperty = AvaloniaProperty.Register<CrtSettingsPanel, CrtBoundary?>(nameof(Target));
 
-    // A setting's control goes beside its name from this width, and is this wide there.
+    // The panel width from which a setting's control is placed beside its label, and the control's
+    // width in that layout.
     private const double WideFrom = 560;
     private const double ControlWidth = 340;
 
@@ -25,48 +26,49 @@ public class CrtSettingsPanel : UserControl
 
     private readonly StackPanel _rows = new() { Spacing = 10 };
 
-    // Each puts the settings in use back into its own control.
+    // Each action copies the current settings back into its control.
     private readonly List<Action<CrtSettings>> _show = [];
 
-    // Each lays one setting's row out for a wide or a narrow panel.
+    // Each action lays out one setting's row for a wide or a narrow panel.
     private readonly List<Action<bool>> _place = [];
 
     private readonly TextBlock _fileNote = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
 
     private bool _wide = true;
 
-    // True while controls are being set from the settings, so they don't write them back.
+    // True while controls are being updated from the settings, so they do not write the values
+    // back.
     private bool _showing;
 
     public CrtSettingsPanel()
     {
-        AddSwitch("Effect", "Shows the picture on the CRT, or as it is.", look => look.Enabled, (look, on) => look.Enabled = on);
+        AddSwitch("Effect", "Turns the CRT effect on or off.", look => look.Enabled, (look, on) => look.Enabled = on);
         AddPresets();
         _rows.Children.Add(_fileNote);
         AddMask();
-        AddSwitch("Monochrome", "A tube with one gun and one phosphor, as in a green or amber monitor. It has no mask.", look => look.Monochrome, (look, on) => look.Monochrome = on);
+        AddSwitch("Monochrome", "Single-gun, single-phosphor tube, as in a green or amber monitor. Disables the mask and convergence.", look => look.Monochrome, (look, on) => look.Monochrome = on);
         AddPhosphor();
 
-        AddSlider("Line height", "Screen pixels from one scan line to the next", CrtSettings.MinLineHeight, CrtSettings.MaxLineHeight, l => l.LineHeight, (l, v) => l.LineHeight = v);
-        AddSlider("Spot size", "How wide a faint beam's spot is, in scan lines", CrtSettings.MinSpotSize, CrtSettings.MaxSpotSize, l => l.SpotSize, (l, v) => l.SpotSize = v);
-        AddSlider("Bloom", "How much wider the spot is at full current: 1 is twice as wide", 0, CrtSettings.MaxBloom, l => l.Bloom, (l, v) => l.Bloom = v);
-        AddSlider("Smear", "How far along a line the signal takes to change, in screen pixels", 0, CrtSettings.MaxSmear, l => l.Smear, (l, v) => l.Smear = v);
-        AddSlider("Mask pitch", "Screen pixels across one set of red, green and blue phosphors", CrtSettings.MinMaskPitch, CrtSettings.MaxMaskPitch, l => l.MaskPitch, (l, v) => l.MaskPitch = v);
-        AddSlider("Mask strength", "How much of the mask shows: 1 is each colour only on its own phosphors", 0, 1, l => l.MaskStrength, (l, v) => l.MaskStrength = v);
-        AddSlider("Convergence", "How far from the green beam the red and blue land, in screen pixels", 0, CrtSettings.MaxConvergence, l => l.Convergence, (l, v) => l.Convergence = v);
-        AddSlider("Edge convergence", "How much further apart they land towards the edges", 0, CrtSettings.MaxConvergence, l => l.EdgeConvergence, (l, v) => l.EdgeConvergence = v);
-        AddSlider("Persistence", "How long the phosphors glow after the beam passes, in sweeps: from about 0.1, moving things leave trails", CrtSettings.MinPersistence, CrtSettings.MaxPersistence, l => l.Persistence, (l, v) => l.Persistence = v, evenRatios: true);
-        AddSlider("Band", "How much of the screen's height the dark band covers that a camera catches where the beam is: 0 is none", 0, CrtSettings.MaxBand, l => l.Band, (l, v) => l.Band = v);
+        AddSlider("Line height", "Scanline spacing, in screen pixels", CrtSettings.MinLineHeight, CrtSettings.MaxLineHeight, l => l.LineHeight, (l, v) => l.LineHeight = v);
+        AddSlider("Spot size", "Beam spot width at low brightness, in scanlines", CrtSettings.MinSpotSize, CrtSettings.MaxSpotSize, l => l.SpotSize, (l, v) => l.SpotSize = v);
+        AddSlider("Bloom", "How much the spot widens at full brightness: 1 doubles its width", 0, CrtSettings.MaxBloom, l => l.Bloom, (l, v) => l.Bloom = v);
+        AddSlider("Smear", "Distance the signal takes to respond to a change along a scanline, in screen pixels", 0, CrtSettings.MaxSmear, l => l.Smear, (l, v) => l.Smear = v);
+        AddSlider("Mask pitch", "Width of one set of red, green and blue phosphors, in screen pixels", CrtSettings.MinMaskPitch, CrtSettings.MaxMaskPitch, l => l.MaskPitch, (l, v) => l.MaskPitch = v);
+        AddSlider("Mask strength", "Mask intensity: at 1, each colour is visible only on its own phosphors", 0, 1, l => l.MaskStrength, (l, v) => l.MaskStrength = v);
+        AddSlider("Convergence", "Offset of the red and blue beams from the green beam, in screen pixels", 0, CrtSettings.MaxConvergence, l => l.Convergence, (l, v) => l.Convergence = v);
+        AddSlider("Edge convergence", "Additional offset towards the edges of the screen", 0, CrtSettings.MaxConvergence, l => l.EdgeConvergence, (l, v) => l.EdgeConvergence = v);
+        AddSlider("Persistence", "Phosphor decay time, in sweeps: from about 0.1, moving content leaves trails", CrtSettings.MinPersistence, CrtSettings.MaxPersistence, l => l.Persistence, (l, v) => l.Persistence = v, evenRatios: true);
+        AddSlider("Band", "Height of the dark rolling band a camera captures at the beam's position, as a fraction of the screen height: 0 disables it", 0, CrtSettings.MaxBand, l => l.Band, (l, v) => l.Band = v);
         AddSlider("Halation", "Light scattered inside the glass around bright areas", 0, CrtSettings.MaxHalation, l => l.Halation, (l, v) => l.Halation = v);
-        AddSlider("Halation spread", "How far that light spreads, in scan lines", CrtSettings.MinHalationSpread, CrtSettings.MaxHalationSpread, l => l.HalationSpread, (l, v) => l.HalationSpread = v);
-        AddSlider("Noise", "Noise on the signal, as a fraction of full white: 1 is static", 0, CrtSettings.MaxNoise, l => l.Noise, (l, v) => l.Noise = v, fineNearNone: true);
-        AddSlider("Jitter", "How far a scan line can start early or late, in screen pixels", 0, CrtSettings.MaxJitter, l => l.Jitter, (l, v) => l.Jitter = v);
-        AddSlider("Weave", "How far the picture weaves from side to side all the time, in screen pixels", 0, CrtSettings.MaxWeave, l => l.Weave, (l, v) => l.Weave = v);
-        AddSlider("Weave bends", "How many bends the weave has down the screen", CrtSettings.MinWeaveBends, CrtSettings.MaxWeaveBends, l => l.WeaveBends, (l, v) => l.WeaveBends = v);
-        AddSlider("Weave drift", "How fast the bends travel down the picture, in screens a second; below 0 they travel up", -CrtSettings.MaxWeaveDrift, CrtSettings.MaxWeaveDrift, l => l.WeaveDrift, (l, v) => l.WeaveDrift = v);
-        AddSlider("Jolt size", "How far a jolt makes the picture weave at its start, in screen pixels", 0, CrtSettings.MaxJoltSize, l => l.JoltSize, (l, v) => l.JoltSize = v);
-        AddSlider("Jolt length", "How long a jolt's weave takes to die away, in seconds", CrtSettings.MinJoltLength, CrtSettings.MaxJoltLength, l => l.JoltLength, (l, v) => l.JoltLength = v);
-        AddSlider("Jolt every", "Seconds from one jolt to the next of its own accord; 0 is only when asked", 0, CrtSettings.MaxJoltEvery, l => l.JoltEvery, (l, v) => l.JoltEvery = v);
+        AddSlider("Halation spread", "Radius of that scattering, in scanlines", CrtSettings.MinHalationSpread, CrtSettings.MaxHalationSpread, l => l.HalationSpread, (l, v) => l.HalationSpread = v);
+        AddSlider("Noise", "Signal noise amplitude, as a fraction of full white: 1 is static", 0, CrtSettings.MaxNoise, l => l.Noise, (l, v) => l.Noise = v, fineNearNone: true);
+        AddSlider("Jitter", "Maximum horizontal offset of a scanline's start, in screen pixels", 0, CrtSettings.MaxJitter, l => l.Jitter, (l, v) => l.Jitter = v);
+        AddSlider("Weave", "Amplitude of the constant horizontal weave, in screen pixels", 0, CrtSettings.MaxWeave, l => l.Weave, (l, v) => l.Weave = v);
+        AddSlider("Weave bends", "Number of bends in the weave over the height of the screen", CrtSettings.MinWeaveBends, CrtSettings.MaxWeaveBends, l => l.WeaveBends, (l, v) => l.WeaveBends = v);
+        AddSlider("Weave drift", "Speed at which the bends travel down the screen, in screen heights per second; negative values travel up", -CrtSettings.MaxWeaveDrift, CrtSettings.MaxWeaveDrift, l => l.WeaveDrift, (l, v) => l.WeaveDrift = v);
+        AddSlider("Jolt size", "Initial weave amplitude of a jolt, in screen pixels", 0, CrtSettings.MaxJoltSize, l => l.JoltSize, (l, v) => l.JoltSize = v);
+        AddSlider("Jolt length", "Time a jolt takes to decay, in seconds", CrtSettings.MinJoltLength, CrtSettings.MaxJoltLength, l => l.JoltLength, (l, v) => l.JoltLength = v);
+        AddSlider("Jolt every", "Interval between automatic jolts, in seconds; 0 means only when triggered", 0, CrtSettings.MaxJoltEvery, l => l.JoltEvery, (l, v) => l.JoltEvery = v);
 
         var restore = new Button { Content = "Restore Defaults" };
         restore.Click += (_, _) => Change(look => new CrtSettings { Enabled = look.Enabled });
@@ -101,8 +103,9 @@ public class CrtSettingsPanel : UserControl
     }
 
     /// <summary>
-    /// The boundary whose settings these are. Null, as it starts, is the settings every boundary
-    /// shares. A setting the boundary is given by name in markup stays as given whatever is set here.
+    /// The boundary whose settings the panel edits. Null, the default, edits the global settings. A
+    /// setting that the boundary sets as a property in XAML keeps that value regardless of the
+    /// panel.
     /// </summary>
     public CrtBoundary? Target
     {
@@ -152,7 +155,7 @@ public class CrtSettingsPanel : UserControl
         }
     }
 
-    // Settings are only noticed when they're new ones, so a copy is changed.
+    // Settings changes are only detected on a new object, so a copy is modified.
     private void Change(Func<CrtSettings, CrtSettings> change)
     {
         if (_showing)
@@ -192,9 +195,10 @@ public class CrtSettingsPanel : UserControl
         _showing = false;
     }
 
-    // A row: the setting's name with what it does beneath, and its control. Side by side where
-    // there's room, the control to the right and level with the middle of the text; otherwise the
-    // control beneath the text. 'filling' is for a control that takes whatever width it's given.
+    // A row: the setting's name with its description below, and its control. When there is room
+    // they are side by side, with the control on the right and vertically centred on the text.
+    // Otherwise the control is below the text. 'filling' is for a control that stretches to the
+    // available width.
     private TextBlock AddRow(string name, string about, Control control, bool filling = false)
     {
         var note = new TextBlock { Text = about, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap };
@@ -231,7 +235,7 @@ public class CrtSettingsPanel : UserControl
         return note;
     }
 
-    // A faint line between one setting and the next, in either theme.
+    // A faint separator line between settings, visible in both themes.
     private static Border Divider() => new() { Height = 1, Background = Brushes.Gray, Opacity = 0.3 };
 
     private void AddSwitch(string name, string about, Func<CrtSettings, bool> get, Action<CrtSettings, bool> set)
@@ -242,10 +246,10 @@ public class CrtSettingsPanel : UserControl
         AddRow(name, about, toggle);
     }
 
-    // 'evenRatios' is for a setting whose small values matter as much as its large: each step along
-    // the slider then multiplies it by the same amount, rather than adding the same amount.
-    // 'fineNearNone' is for one that starts at nothing and is mostly used near it: the slider
-    // goes by the value's cube root, so its first fifth covers the first hundredth.
+    // 'evenRatios' is for a setting whose small values matter as much as its large ones: the slider
+    // is logarithmic, so each step multiplies the value by the same factor. 'fineNearNone' is for a
+    // setting that starts at zero and is mostly used near zero: the slider maps the value's cube
+    // root, so its first fifth covers the first hundredth of the range.
     private void AddSlider(string name, string about, double from, double to, Func<CrtSettings, double> get, Action<CrtSettings, double> set, bool evenRatios = false, bool fineNearNone = false)
     {
         double Along(double value) => evenRatios ? Math.Log(Math.Clamp(value, from, to)) : fineNearNone ? Math.Cbrt(value) : value;
@@ -263,8 +267,8 @@ public class CrtSettingsPanel : UserControl
         AddRow(name, about, new Grid { ColumnDefinitions = new ColumnDefinitions("*,64"), Children = { slider, value } }, filling: true);
     }
 
-    // The presets, with the settings' file beside them. A preset keeps the effect on or off as it
-    // is, and is the one picked for as long as the settings are still its own.
+    // The preset picker, with the save and load buttons beside it. Applying a preset keeps the
+    // current Enabled state. The preset stays selected for as long as the settings still equal it.
     private void AddPresets()
     {
         var presets = new Dropdown { Width = 220, PlaceholderText = "Custom", ItemsSource = CrtPresets.All };
@@ -290,7 +294,7 @@ public class CrtSettingsPanel : UserControl
             var same = look with { Enabled = true };
             var preset = CrtPresets.All.FirstOrDefault(preset => preset.Settings == same);
             presets.SelectedItem = preset;
-            note.Text = preset?.Description ?? "Settings of your own.";
+            note.Text = preset?.Description ?? "Custom settings.";
         });
     }
 
@@ -309,10 +313,10 @@ public class CrtSettingsPanel : UserControl
             mask.SelectedIndex = (int)look.Mask;
             mask.IsEnabled = !look.Monochrome;
         });
-        AddRow("Mask", "What keeps each beam to its own colour's phosphors: unbroken stripes, stripes broken into bricks, or dots in threes.", mask);
+        AddRow("Mask", "Phosphor mask type: continuous stripes, stripes broken into staggered slots, or dot triads.", mask);
     }
 
-    // The colour as #RRGGBB, with the three it most often was a click away.
+    // The colour as #RRGGBB, with buttons for the three standard phosphor colours.
     private void AddPhosphor()
     {
         var swatch = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(4), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };
@@ -339,7 +343,7 @@ public class CrtSettingsPanel : UserControl
 
         _show.Add(look =>
         {
-            // Left alone while it says the same, so typing isn't interrupted.
+            // Not updated while the text already matches, so typing is not interrupted.
             if (!string.Equals(hex.Text, look.Phosphor, StringComparison.OrdinalIgnoreCase))
             {
                 hex.Text = look.Phosphor;
@@ -348,7 +352,7 @@ public class CrtSettingsPanel : UserControl
             swatch.Background = Color.TryParse(look.Phosphor, out var colour) ? new SolidColorBrush(colour) : null;
             row.IsEnabled = look.Monochrome;
         });
-        AddRow("Phosphor", "The colour a monochrome tube glows, as #RRGGBB.", row);
+        AddRow("Phosphor", "Phosphor colour of a monochrome tube, as #RRGGBB.", row);
     }
 
     private async Task Export()
@@ -421,8 +425,8 @@ public class CrtSettingsPanel : UserControl
         }
     }
 
-    // A dropdown the mouse wheel doesn't change while it's shut, so scrolling a page of settings
-    // past one can't alter it. The wheel is left for whatever scrolls the page.
+    // A ComboBox that ignores the mouse wheel while closed, so scrolling a page of settings past it
+    // cannot change its value. The wheel event is left for the page's scroll viewer.
     private sealed class Dropdown : ComboBox
     {
         protected override Type StyleKeyOverride => typeof(ComboBox);
@@ -436,7 +440,7 @@ public class CrtSettingsPanel : UserControl
         }
     }
 
-    // Says how the last export or load went.
+    // Reports the result of the last save or load.
     private void Note(string text)
     {
         _fileNote.Text = text;

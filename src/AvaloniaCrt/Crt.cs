@@ -1,6 +1,6 @@
 namespace AvaloniaCrt;
 
-/// <summary>What every <see cref="CrtBoundary"/> shares: the settings, the clock and the jolt.</summary>
+/// <summary>State shared by every <see cref="CrtBoundary"/>: the global settings, the clock and the jolt.</summary>
 public static class Crt
 {
     private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
@@ -9,16 +9,16 @@ public static class Crt
 
     private static bool? _onLight;
 
-    /// <summary>The settings of every screen that hasn't its own.</summary>
+    /// <summary>The global settings, used by every boundary that has no settings of its own.</summary>
     public static CrtSettings Settings => _settings;
 
     /// <summary>Raised when <see cref="Use"/> changes the settings.</summary>
     public static event Action? SettingsChanged;
 
     /// <summary>
-    /// Sets the settings of every screen that hasn't its own, from the next frame, so it can be
-    /// called on every change of a slider. Give it new settings each time: changing the ones in
-    /// use in place isn't noticed.
+    /// Sets the global settings, used by every boundary that has no settings of its own. They apply
+    /// from the next frame, so this can be called on every slider change. Pass a new object each
+    /// time: changes made to the current object in place are not detected.
     /// </summary>
     public static void Use(CrtSettings settings)
     {
@@ -30,9 +30,9 @@ public static class Crt
     }
 
     /// <summary>
-    /// Whether the screens are dark on a light background (see <see cref="CrtPainter.Paint"/>'s
-    /// <c>onLight</c>). Null, as it starts, follows each one's theme variant; set it for an app
-    /// whose light and dark aren't Avalonia's.
+    /// Whether the content is dark on a light background (see the <c>onLight</c> parameter of <see
+    /// cref="CrtPainter.Paint"/>). Null, the default, follows each boundary's theme variant. Set it
+    /// for an app that does not use Avalonia's light and dark theme variants.
     /// </summary>
     public static bool? OnLight
     {
@@ -48,8 +48,9 @@ public static class Crt
     }
 
     /// <summary>
-    /// Jolts every screen's picture, which weaves from side to side and settles again (see
-    /// <see cref="CrtSettings.JoltSize"/>). <see cref="CrtBoundary.Jolt"/> jolts one.
+    /// Triggers a jolt on every boundary: the picture weaves from side to side and settles again
+    /// (see <see cref="CrtSettings.JoltSize"/>). <see cref="CrtBoundary.Jolt"/> triggers one on a
+    /// single boundary.
     /// </summary>
     public static void Jolt()
     {
@@ -57,12 +58,12 @@ public static class Crt
         Redraw?.Invoke();
     }
 
-    /// <summary>The clock everything that moves runs on, in seconds.</summary>
+    /// <summary>The clock that drives the effect's animation, in seconds.</summary>
     public static double Seconds => Clock.Elapsed.TotalSeconds;
 
-    // When every picture was last jolted, on the clock; never, to start with.
+    // The time of the last global jolt, on the clock. Negative infinity if there has been none.
     internal static double JoltedAt { get; private set; } = double.NegativeInfinity;
 
-    // Asks every layer to draw again.
+    // Requests a redraw of every layer.
     internal static event Action? Redraw;
 }

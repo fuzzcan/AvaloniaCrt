@@ -1,60 +1,64 @@
 # Settings
 
-`CrtSettings` is a record of plain values, so it can be saved as JSON, compared and copied
-with `with`. A settings screen binds to its properties and passes the result to `Use`.
+`CrtSettings` is a record of plain values, so it can be serialised to JSON, compared by value and
+copied with `with`. A settings screen can bind to its properties and pass the result to `Crt.Use`.
 
-| Property | Default | What it does |
+| Property | Default | Description |
 |---|---|---|
-| `Enabled` | `true` | Turns the effect off without losing the rest |
-| `LineHeight` | 3 | Screen pixels from one scan line to the next; below about 3 a beam's shape can't show |
-| `SpotSize` | 0.25 | How wide a faint beam's spot is, in scan lines: small leaves black between the lines |
-| `Bloom` | 0.8 | How much wider the spot is at full current: 1 is twice as wide |
-| `Smear` | 1.5 | How far along a line the signal takes to change, in screen pixels |
-| `Mask` | `SlotMask` | `ApertureGrille` for unbroken stripes, `SlotMask` for stripes broken into bricks, `ShadowMask` for dots in threes |
-| `Monochrome` | `false` | A tube with one gun and one phosphor, as in a green or amber monitor: no mask and nothing to converge |
-| `Phosphor` | `#33FF66` | The colour a monochrome tube glows, as `#RRGGBB` |
-| `MaskPitch` | 3 | Screen pixels across one set of red, green and blue phosphors |
-| `MaskStrength` | 0.7 | How much of the mask shows: 1 is each colour only on its own phosphors |
-| `Convergence` | 0.5 | How far from the green beam the red and blue land, in screen pixels |
-| `EdgeConvergence` | 0.5 | How much further apart they land towards the edges |
-| `Persistence` | 0.03 | How long the phosphors glow after the beam passes, in sweeps; from about 0.1, moving things leave trails |
-| `Band` | 0.03 | How much of the screen's height the dark band covers that a camera catches where the beam is; 0 is none |
-| `Halation` | 0.3 | Light scattered inside the glass around bright areas |
-| `HalationSpread` | 2 | How far that light spreads, in scan lines |
-| `Noise` | 0.01 | Noise on the signal as a fraction of full white, from 0 to 1 (static). It shows least in dark areas |
-| `Jitter` | 0.15 | How far a scan line can start early or late, in screen pixels |
-| `Weave` | 0 | How far the picture weaves from side to side all the time, in screen pixels |
-| `WeaveBends` | 2 | How many bends the weave has down the screen |
-| `WeaveDrift` | 0.5 | How fast the bends travel down the picture, in screens a second; negative travels up |
-| `JoltSize` | 30 | How far a jolt makes the picture weave at its start, in screen pixels |
-| `JoltLength` | 1.5 | How long a jolt's weave takes to die away, in seconds |
-| `JoltEvery` | 0 | Seconds from one jolt to the next of its own accord; 0 is only when asked |
+| `Enabled` | `true` | Turns the effect on or off without discarding the other settings |
+| `LineHeight` | 3 | Scanline height in screen pixels. Below about 3 the beam profile is not visible |
+| `SpotSize` | 0.25 | Beam spot width at low brightness, in scanlines. Small values leave black gaps between scanlines |
+| `Bloom` | 0.8 | How much the spot widens at full brightness. 1 doubles its width |
+| `Smear` | 1.5 | Distance the signal takes to respond to a change along a scanline, in screen pixels. Higher values blur edges to the right |
+| `Mask` | `SlotMask` | Phosphor mask type: `ApertureGrille` (continuous vertical stripes), `SlotMask` (stripes broken into staggered slots) or `ShadowMask` (dot triads) |
+| `Monochrome` | `false` | Single-gun, single-phosphor tube, as in a green or amber monitor. Disables the mask and convergence |
+| `Phosphor` | `#33FF66` | Phosphor colour of a monochrome tube, as `#RRGGBB` |
+| `MaskPitch` | 3 | Width of one set of red, green and blue phosphors, in screen pixels |
+| `MaskStrength` | 0.7 | Mask intensity. At 1, each colour is visible only on its own phosphors |
+| `Convergence` | 0.5 | Offset of the red and blue beams from the green beam, in screen pixels |
+| `EdgeConvergence` | 0.5 | Additional offset towards the edges of the screen |
+| `Persistence` | 0.03 | Phosphor decay time, in sweeps (1 sweep is 1/60 s). From about 0.1, moving content leaves visible trails |
+| `Band` | 0.03 | Height of the dark rolling band a camera captures at the beam's position, as a fraction of the screen height. 0 disables it |
+| `Halation` | 0.3 | Amount of light scattered inside the glass around bright areas |
+| `HalationSpread` | 2 | Radius of that scattering, in scanlines |
+| `Noise` | 0.01 | Signal noise amplitude as a fraction of full white, from 0 to 1 (static). Less visible in dark areas |
+| `Jitter` | 0.15 | Maximum horizontal offset of a scanline's start, in screen pixels |
+| `Weave` | 0 | Amplitude of the constant horizontal weave, in screen pixels |
+| `WeaveBends` | 2 | Number of bends in the weave over the height of the screen |
+| `WeaveDrift` | 0.5 | Speed at which the bends travel down the screen, in screen heights per second. Negative values travel up |
+| `JoltSize` | 30 | Initial weave amplitude of a jolt, in screen pixels |
+| `JoltLength` | 1.5 | Time a jolt takes to decay, in seconds |
+| `JoltEvery` | 0 | Interval between automatic jolts, in seconds. 0 means jolts happen only when triggered |
+
+Recommended slider ranges are constants on `CrtSettings`, such as `MinLineHeight` and
+`MaxLineHeight`. It also has three phosphor colours: `GreenPhosphor`, `AmberPhosphor` and
+`WhitePhosphor`.
 
 ## Presets
 
-`CrtPresets` has settings after particular CRTs, each with a name and a line about the
-device, and `CrtPresets.All` lists them for a dropdown:
+`CrtPresets` provides settings modelled on specific CRTs. Each preset has a name and a short
+description of the device. `CrtPresets.All` lists them, for example to fill a dropdown:
 
 ```csharp
 Crt.Use(CrtPresets.Ibm5151.Settings);
 ```
 
-| Preset | The device | Its tube |
+| Preset | Device | Tube |
 |---|---|---|
-| `Default` | A colour television in fair order | Slot mask |
+| `Default` | A colour television in average condition | Slot mask |
 | `SonyPvm20M2U` | Professional video monitor, 1990s | Aperture grille (Trinitron), 600 lines |
 | `JvcAv27D201` | 27-inch living-room television, early 2000s | Coarse slot mask |
-| `Commodore1084S` | Home-computer monitor of the Amiga years | Slot mask, 0.42 mm pitch |
+| `Commodore1084S` | Home-computer monitor from the Amiga era | Slot mask, 0.42 mm pitch |
 | `NecMultiSync3D` | 14-inch PC monitor, 1990 | Shadow mask, 0.28 mm dot pitch |
 | `SonyGdmFw900` | 24-inch widescreen PC monitor, 2000 | Aperture grille, 0.23 to 0.27 mm pitch |
-| `Ibm5151` | The IBM PC's green text display, 1981 | Monochrome, long-glowing P39 phosphor |
+| `Ibm5151` | The IBM PC's green text display, 1981 | Monochrome, long-persistence P39 phosphor |
 | `AmdekVideo310A` | 12-inch amber monitor, 1983 | Monochrome, P134 phosphor |
-| `MacintoshPlus` | The compact Macs' built-in 9-inch screen | Monochrome, white phosphor |
+| `MacintoshPlus` | The built-in 9-inch screen of the compact Macs | Monochrome, white phosphor |
 
-The kind of mask, the phosphor and whether it's monochrome are each device's own. The rest is set by
-its reputation (how sharp, how coarse, how steady), not measured from one, and sizes are in screen
-pixels, large enough to see rather than to scale. `Settings` gives a copy each time, so it can be
-changed freely.
+Each preset's mask type, phosphor colour and monochrome flag match the real device. The other
+values are tuned to the device's reputation (sharpness, coarseness, stability) and are not
+measurements. Sizes are in screen pixels and are chosen to be visible, not to scale. `Settings`
+returns a new copy each time, so it can be modified freely.
 
 ## Saving and loading
 
@@ -67,19 +71,19 @@ if (CrtSettings.FromJson(File.ReadAllText(path)) is { } look)
 }
 ```
 
-`ToJson` writes every setting. `FromJson` gives null for text that isn't settings; a setting the
-JSON leaves out keeps its default and anything it doesn't know is passed over, so a file from an
-older or newer version still loads. Neither uses reflection, so they work in a trimmed or
-ahead-of-time compiled app.
+`ToJson` writes every setting. `FromJson` returns null if the text is not settings JSON. Settings
+missing from the JSON keep their defaults and unknown properties are ignored, so files from older
+and newer versions still load. Neither method uses reflection, so both work in trimmed and
+ahead-of-time compiled apps.
 
-The limits a slider should use are constants on the record, such as `MinLineHeight` and
-`MaxLineHeight`, as are three phosphors to start from: `GreenPhosphor`, `AmberPhosphor` and
-`WhitePhosphor`.
+## Masks and monochrome mode
 
-A shadow mask's dots need two screen pixels each, so it's drawn at a `MaskPitch` of at least 6
-whatever the setting. A monochrome tube ignores `Mask`, `MaskPitch`, `MaskStrength` and the two
-convergence settings, and its phosphor glows for the one length of time, so its trails don't
-change colour as they fade. Its long `Persistence` is what the old green and amber monitors had:
+A shadow mask needs two screen pixels per dot, so it is rendered with a `MaskPitch` of at least 6
+regardless of the setting.
+
+Monochrome mode ignores `Mask`, `MaskPitch`, `MaskStrength`, `Convergence` and `EdgeConvergence`.
+It uses a single decay time for the phosphor, so trails do not change colour as they fade. Old
+green and amber monitors had long persistence:
 
 ```csharp
 Crt.Use(new CrtSettings
@@ -90,26 +94,32 @@ Crt.Use(new CrtSettings
 });
 ```
 
-The weave is what a magnetic field swinging at the mains' frequency does to a tube: each scan line
-is drawn at a different moment of the swing, so the picture's edges bend into a wave. `Weave` is one
-that's always there, as from a transformer nearby. A jolt is one that starts strong and dies away,
-as when a tube is degaussed at switching on or its supply is disturbed:
+## Weave and jolts
+
+Weave simulates a mains-frequency magnetic field interfering with the tube. Each scanline is drawn
+at a different phase of the field, so the edges of the picture bend into a wave. `Weave` sets a
+constant weave, as caused by a nearby transformer. A jolt is a strong weave that decays, as when a
+tube degausses at power-on or its power supply is disturbed:
 
 ```csharp
 Crt.Jolt();
 ```
 
-While the picture weaves, what's drawn is not where the mouse clicks. With `CrtPainter`,
-pass `Paint` the seconds since the jolt as `sinceJolt`.
+While the picture is weaving, the rendered content is offset from where pointer input lands.
 
-Trails need somewhere to keep the light of earlier sweeps. `CrtBoundary` sees to it; with
-`CrtPainter`, pass `Paint` the same `CrtScratch` each time, and paint the whole
-screen (`area` covering `screen`) on each frame, as the history only moves on when that happens.
+With `CrtPainter`, the seconds since the jolt are passed to `Paint` as `sinceJolt`.
 
-Other things `Crt` offers:
+## Trails
 
-- `Crt.Settings`: the settings in use.
-- `Crt.SettingsChanged`: raised when `Use` changes them.
-- `Crt.Jolt()`: jolts every boundary's picture (see above).
-- `Crt.Seconds`: the clock the CRT's movement runs on, for drawing of your own that should move in
-  step with it.
+Phosphor trails need state from previous frames. `CrtBoundary` manages this itself. With
+`CrtPainter`, the same `CrtScratch` has to be passed to every `Paint` call and the full screen
+painted each frame (`area` covering `screen`), because the trail history only advances on a
+full-screen paint.
+
+## Other `Crt` members
+
+- `Crt.Settings`: the current global settings.
+- `Crt.SettingsChanged`: raised when `Crt.Use` changes them.
+- `Crt.Jolt()`: triggers a jolt on every boundary.
+- `Crt.Seconds`: the clock that drives the effect's animation. Other drawing can use it to stay
+  synchronised with the effect.
