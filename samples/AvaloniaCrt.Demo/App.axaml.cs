@@ -17,6 +17,11 @@ public partial class App : Application
         {
             desktop.MainWindow = new MainWindow();
         }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
+        {
+            // The browser has no windows: the view fills the page.
+            singleView.MainView = new MainView();
+        }
 
         base.OnFrameworkInitializationCompleted();
     }

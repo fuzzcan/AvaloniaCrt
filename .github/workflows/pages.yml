@@ -1,0 +1,48 @@
+name: Deploy demo to GitHub Pages
+
+# Publishes the browser demo (samples/AvaloniaCrt.Demo.Browser) to GitHub Pages from main.
+# The repository's Pages source must be set to "GitHub Actions" (Settings > Pages).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer push replaces a deployment that is still in progress
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # All of the history, as the version is worked out from the tags in it
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      # Linking SkiaSharp's native library into the WebAssembly runtime needs these tools
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - name: Publish
+        run: dotnet publish samples/AvaloniaCrt.Demo.Browser --configuration Release --output publish
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/wwwroot
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

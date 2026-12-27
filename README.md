@@ -7,6 +7,8 @@ noise.
 It can be applied to a whole window (including menus and tooltips), to part of a layout, or to any
 SkiaSharp canvas without Avalonia.
 
+[Live demo in the browser](https://fuzzcan.github.io/AvaloniaCrt/)
+
 ## Packages
 
 | Package | Contents | Depends on |
@@ -183,6 +185,13 @@ dotnet run --project samples/AvaloniaCrt.Demo
 ```
 
 The repository includes a demo app where every setting can be adjusted live and exported as JSON.
+The same demo runs in the browser as a WebAssembly app, which needs the .NET 11 SDK and its
+`wasm-tools` workload:
+
+```
+dotnet workload install wasm-tools
+dotnet run --project samples/AvaloniaCrt.Demo.Browser
+```
 
 ## Licence
 

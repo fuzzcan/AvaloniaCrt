@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>AvaloniaCrt demo</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
+    <script type='module' src="main#[.{fingerprint}].js"></script>
+    <style>
+        html, body { height: 100%; margin: 0; overflow: hidden; background: #111; }
+        #out { height: 100%; }
+        .splash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                  color: #ccc; font-family: sans-serif; pointer-events: none; }
+        .splash.splash-close { display: none; }
+    </style>
+</head>
+
+<body>
+<div id="out">
+    <div class="splash avalonia-splash">Loading the AvaloniaCrt demo…</div>
+</div>
+</body>
+
+</html>
