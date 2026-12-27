@@ -1,0 +1,102 @@
+using SkiaSharp;
+
+namespace AvaloniaCrt;
+
+/// <summary>
+/// Surfaces the screen effect draws on along the way, kept from one painting to the next rather than
+/// made anew each time, and what the phosphors are still showing of earlier paintings. For
+/// painting one screen on one GPU context, from one thread.
+/// </summary>
+public sealed class CrtScratch : IDisposable
+{
+    // Sizes are rounded up to this, so an area a little larger than the last doesn't need a new surface.
+    private const int SizeStep = 128;
+
+    private SKSurface? _glow;
+    private GRContext? _graphics;
+    private SKSizeI _glowSize;
+
+    // The trails: the light the beams left on the last sweep painted, the history of the
+    // sweeps before it, and a second surface for the history to be drawn on from the first, the
+    // two changing places each time. All cover the screen.
+    private SKSurface? _excited;
+    private SKSurface? _history;
+    private SKSurface? _nextHistory;
+    private GRContext? _trailsGraphics;
+    private SKRectI _trailsOver;
+
+    internal SKSurface? Excited => _excited;
+
+    internal SKSurface? History => _history;
+
+    internal SKSurface? NextHistory => _nextHistory;
+
+    /// <summary>When the history was last kept, on the painter's clock; later than any time if it never was.</summary>
+    internal float TrailsKeptAt { get; private set; } = float.PositiveInfinity;
+
+    /// <summary>Makes sure there are surfaces for the trails over a screen; false if there can't be.</summary>
+    internal bool KeepTrails(GRContext? graphics, SKRectI over)
+    {
+        if (_excited is null || !ReferenceEquals(_trailsGraphics, graphics) || _trailsOver != over)
+        {
+            DropTrails();
+            if (over.Width <= 0 || over.Height <= 0)
+            {
+                return false;
+            }
+
+            _excited = CrtPainter.NewSurface(graphics, over.Width, over.Height);
+            _history = CrtPainter.NewSurface(graphics, over.Width, over.Height);
+            _nextHistory = CrtPainter.NewSurface(graphics, over.Width, over.Height);
+            _trailsGraphics = graphics;
+            _trailsOver = over;
+            if (_excited is null || _history is null || _nextHistory is null)
+            {
+                DropTrails();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The history just drawn becomes the one the next sweep finds.</summary>
+    internal void TrailsKept(float at)
+    {
+        (_history, _nextHistory) = (_nextHistory, _history);
+        TrailsKeptAt = at;
+    }
+
+    private void DropTrails()
+    {
+        _excited?.Dispose();
+        _history?.Dispose();
+        _nextHistory?.Dispose();
+        _excited = _history = _nextHistory = null;
+        _trailsOver = default;
+        TrailsKeptAt = float.PositiveInfinity;
+    }
+
+    /// <summary>A surface at least this large for the glow, holding whatever was last drawn on it.</summary>
+    internal SKSurface? GlowSurface(GRContext? graphics, int width, int height)
+    {
+        if (_glow is null || !ReferenceEquals(_graphics, graphics) || _glowSize.Width < width + 1 || _glowSize.Height < height + 1)
+        {
+            _glow?.Dispose();
+            _glowSize = new SKSizeI(RoundUp(Math.Max(width + 1, _glowSize.Width)), RoundUp(Math.Max(height + 1, _glowSize.Height)));
+            _glow = CrtPainter.NewSurface(graphics, _glowSize.Width, _glowSize.Height);
+            _graphics = graphics;
+        }
+
+        return _glow;
+    }
+
+    public void Dispose()
+    {
+        _glow?.Dispose();
+        _glow = null;
+        DropTrails();
+    }
+
+    private static int RoundUp(int size) => (size + SizeStep - 1) / SizeStep * SizeStep;
+}

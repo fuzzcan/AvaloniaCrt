@@ -5,15 +5,15 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCRT.Avalonia11", "src\AvaloniaCRT.Avalonia11\AvaloniaCRT.Avalonia11.csproj", "{5F73E178-846A-45C8-A87E-8B8DC061C71C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCrt.Avalonia11", "src\AvaloniaCrt.Avalonia11\AvaloniaCrt.Avalonia11.csproj", "{5F73E178-846A-45C8-A87E-8B8DC061C71C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCRT.Skia", "src\AvaloniaCRT.Skia\AvaloniaCRT.Skia.csproj", "{126B4D07-4529-4679-82C9-272B961AE270}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCrt.Skia", "src\AvaloniaCrt.Skia\AvaloniaCrt.Skia.csproj", "{126B4D07-4529-4679-82C9-272B961AE270}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCRT", "src\AvaloniaCRT\AvaloniaCRT.csproj", "{8C0E7F4A-3B52-4D6E-9A41-6F1D2E5B7C90}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCrt", "src\AvaloniaCrt\AvaloniaCrt.csproj", "{8C0E7F4A-3B52-4D6E-9A41-6F1D2E5B7C90}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{5D20AA90-6969-D8BD-9DCD-8634F4692FDA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCRT.Demo", "samples\AvaloniaCRT.Demo\AvaloniaCRT.Demo.csproj", "{2719E322-05C2-487B-AE39-BB3B59E70184}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaCrt.Demo", "samples\AvaloniaCrt.Demo\AvaloniaCrt.Demo.csproj", "{2719E322-05C2-487B-AE39-BB3B59E70184}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -1,0 +1,379 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using SkiaSharp;
+
+namespace AvaloniaCrt;
+
+/// <summary>
+/// Draws what's beneath it as if filmed off a CRT: its scan lines and mask, the beams' colour
+/// fringing, and the glow off anything bright. A <see cref="CrtBoundary"/> has one over what's
+/// inside it.
+/// </summary>
+internal sealed class CrtLayer : Control
+{
+    // A CRT's picture is never still, so it's redrawn at this interval whether or not anything changed.
+    private readonly DispatcherTimer _tubeTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+
+    // The content beneath the layer as rendered, before the effect is applied.
+    private readonly CleanPicture _clean = new();
+
+    public CrtLayer()
+    {
+        _clean.Incomplete += () => Dispatcher.UIThread.Post(InvalidateVisual);
+        IsHitTestVisible = false;
+        _tubeTimer.Tick += (_, _) => InvalidateVisual();
+        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+    }
+
+    /// <summary>
+    /// Puts the layer above everything in a window, its dropdowns and menus included, over the
+    /// inside of <paramref name="frame"/> (what's within its border, if it has one). What's given
+    /// back takes it off again.
+    /// </summary>
+    internal Action Cover(TopLevel window, Control frame)
+    {
+        if (OverlayLayer.GetOverlayLayer(window) is not { } overlay)
+        {
+            return () => { };
+        }
+
+        // The overlay is a Canvas, which leaves children at their requested position and size, so
+        // the layer is fitted to the frame. The layer it's on is the overlay until there's one above it.
+        Canvas on = overlay;
+        overlay.Children.Add(this);
+        void Fit()
+        {
+            var inside = new Rect(frame.Bounds.Size);
+            if (frame is Border border)
+            {
+                inside = inside.Deflate(border.BorderThickness);
+            }
+
+            var at = frame.TranslatePoint(inside.Position, on) ?? inside.Position;
+            Canvas.SetLeft(this, at.X);
+            Canvas.SetTop(this, at.Y);
+            Width = Math.Max(0, inside.Width);
+            Height = Math.Max(0, inside.Height);
+        }
+
+        // Avalonia 12 draws popups that are part of the window (see OverlayPopups in the platform's
+        // options) on a layer of their own above the overlay, made when the first one opens. The
+        // effect moves up to it then, or menus and dropdowns would be drawn over the effect. That
+        // layer's type isn't public, so it's known by its name; Avalonia 11 has no such layer and
+        // puts popups on the overlay.
+        var layers = overlay.GetVisualAncestors().OfType<VisualLayerManager>().FirstOrDefault();
+        void Raise()
+        {
+            if (ReferenceEquals(on, overlay) && layers?.GetVisualChildren().FirstOrDefault(child => child.GetType().Name == "PopupOverlayLayer") is Canvas popups)
+            {
+                overlay.Children.Remove(this);
+                popups.Children.Add(this);
+                on = popups;
+            }
+        }
+
+        // Any change of layout may have moved or resized the frame, or made the popups' layer.
+        void LaidOut(object? sender, EventArgs e)
+        {
+            Raise();
+            Fit();
+        }
+
+        window.LayoutUpdated += LaidOut;
+        Raise();
+        Fit();
+        return () =>
+        {
+            window.LayoutUpdated -= LaidOut;
+            on.Children.Remove(this);
+            Width = Height = double.NaN;
+        };
+    }
+
+    // Every layer in a window, for finding the screens inside another. Only used on the UI thread.
+    private static readonly List<CrtLayer> Attached = [];
+
+    private CrtSettings? _settings;
+
+    // When this layer alone was last jolted, on the clock.
+    private double _ownJoltAt = double.NegativeInfinity;
+
+    // This layer's own settings, for a screen that isn't to look like the rest. Null, as it starts,
+    // follows the ones every screen shares.
+    public CrtSettings? Settings
+    {
+        get => _settings;
+        set
+        {
+            _settings = value;
+            OnLookChanged();
+        }
+    }
+
+    // What this layer is the screen of: everything inside it that has a screen of its own is left
+    // to that screen, so nothing goes through two tubes. Unset, it's whatever the layer is put in.
+    internal Visual? Scope { get; set; }
+
+    private CrtSettings LookNow => _settings ?? Crt.Settings;
+
+    // Jolts this layer's picture alone.
+    internal void JoltOwn()
+    {
+        _ownJoltAt = Crt.Seconds;
+        InvalidateVisual();
+    }
+
+    // The parts of this layer that belong to screens inside it, in its own coordinates.
+    private Rect[] InnerScreens()
+    {
+        var scope = Scope ?? this.GetVisualParent();
+        List<Rect>? inner = null;
+        foreach (var other in Attached)
+        {
+            if (!ReferenceEquals(other, this) && other.LookNow.Enabled && other.IsEffectivelyVisible
+                && (other.Scope ?? other.GetVisualParent()) is { } within && scope is not null && scope.IsVisualAncestorOf(within)
+                && other.ShownIn(this, scope) is { } shown)
+            {
+                (inner ??= []).Add(shown);
+            }
+        }
+
+        return inner?.ToArray() ?? [];
+    }
+
+    // The part of this layer that nothing between it and a scope clips away (a scrolling area it's
+    // partly out of, say), in another layer's coordinates.
+    private Rect? ShownIn(Visual other, Visual scope)
+    {
+        if (this.TranslatePoint(default, other) is not { } at)
+        {
+            return null;
+        }
+
+        var shown = new Rect(at, Bounds.Size);
+        for (var above = this.GetVisualParent(); above is not null && !ReferenceEquals(above, scope); above = above.GetVisualParent())
+        {
+            if (above.ClipToBounds && above.TranslatePoint(default, other) is { } corner)
+            {
+                shown = shown.Intersect(new Rect(corner, above.Bounds.Size));
+            }
+        }
+
+        return shown.Width > 0 && shown.Height > 0 ? shown : null;
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Attached.Add(this);
+        Crt.SettingsChanged += OnLookChanged;
+        Crt.Redraw += InvalidateVisual;
+        OnLookChanged();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Crt.SettingsChanged -= OnLookChanged;
+        Crt.Redraw -= InvalidateVisual;
+        Attached.Remove(this);
+        _tubeTimer.Stop();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnLookChanged()
+    {
+        _tubeTimer.IsEnabled = LookNow.Enabled;
+        InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        base.Render(context);
+
+        var look = LookNow;
+        if (!look.Enabled || !CrtPainter.IsAvailable || Bounds.Width <= 0 || Bounds.Height <= 0)
+        {
+            return;
+        }
+
+        context.Custom(new CrtDrawOperation(new Rect(Bounds.Size), look, (float)Crt.Seconds, (float)(Crt.Seconds - Math.Max(Crt.JoltedAt, _ownJoltAt)), Crt.OnLight ?? IsLight(ActualThemeVariant), _clean, InnerScreens()));
+    }
+
+    // A variant made from the light one counts as light.
+    private static bool IsLight(ThemeVariant? variant)
+    {
+        for (; variant is not null; variant = variant.InheritVariant)
+        {
+            if (variant == ThemeVariant.Light)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The window's image without the effect, accumulated across frames as each region is redrawn.
+    /// It covers just the layer, so what's sampled past its edges is its own edge, not undrawn pixels.
+    /// Only used on the render thread.
+    /// </summary>
+    private sealed class CleanPicture
+    {
+        private SKSurface? _surface;
+        private SKRectI _whole;
+
+        /// <summary>Raised when the kept image doesn't yet cover the whole window, so it must be redrawn in full once.</summary>
+        public event Action? Incomplete;
+
+        public SKSurface? Keep(SKSurface drawn, GRContext? graphics, SKRectI fresh, SKRectI whole)
+        {
+            if (_surface is null || _whole != whole)
+            {
+                _surface?.Dispose();
+                var info = new SKImageInfo(whole.Width, whole.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                _surface = (graphics is null ? null : SKSurface.Create(graphics, false, info)) ?? SKSurface.Create(info);
+                _whole = whole;
+                if (_surface is not null && fresh != whole)
+                {
+                    Incomplete?.Invoke();
+                }
+            }
+
+            if (_surface is null)
+            {
+                return null;
+            }
+
+            // All of it: a part would be copied out first, where the whole shares the drawn pixels,
+            // so the fresh part is only copied once.
+            using var all = drawn.Snapshot();
+            if (all is null)
+            {
+                return null;
+            }
+
+            var into = SKRect.Create(fresh.Left - whole.Left, fresh.Top - whole.Top, fresh.Width, fresh.Height);
+            using var paint = new SKPaint { BlendMode = SKBlendMode.Src };
+            _surface.Canvas.DrawImage(all, fresh, into, paint);
+            return _surface;
+        }
+
+        /// <summary>Surfaces the effect draws on along the way, kept between frames.</summary>
+        public CrtScratch Scratch { get; } = new();
+    }
+
+    private sealed class CrtDrawOperation : ICustomDrawOperation
+    {
+        private readonly Rect _bounds;
+        private readonly CrtSettings _look;
+        private readonly float _time;
+        private readonly float _sinceJolt;
+        private readonly Rect[] _inner;
+        private readonly bool _onLight;
+        private readonly CleanPicture _clean;
+
+        public CrtDrawOperation(Rect bounds, CrtSettings look, float time, float sinceJolt, bool onLight, CleanPicture clean, Rect[] inner)
+        {
+            _inner = inner;
+            _sinceJolt = sinceJolt;
+            _clean = clean;
+            _time = time;
+            _onLight = onLight;
+            _bounds = bounds;
+            _look = look;
+        }
+
+        public Rect Bounds => _bounds;
+
+        public bool HitTest(Point p) => false;
+
+        public void Render(ImmediateDrawingContext context)
+        {
+            if (((IOptionalFeatureProvider)context).TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature feature)
+            {
+                return;
+            }
+
+            using var lease = feature.Lease();
+            if (lease.SkSurface is not { } surface)
+            {
+                return;
+            }
+
+            var canvas = lease.SkCanvas;
+            var screen = canvas.TotalMatrix.MapRect(SKRect.Create(0, 0, (float)_bounds.Width, (float)_bounds.Height));
+            // Only the dirty region is freshly drawn; around it the surface still holds the last
+            // frame with the effect applied, and sampling glow or fringes from that would apply the
+            // effect twice, leaving a dark line along the redrawn edge. So fresh regions are kept
+            // without the effect, and the effect is computed from the kept image.
+            var whole = SKRectI.Floor(screen);
+            var fresh = canvas.DeviceClipBounds;
+            fresh.Intersect(whole);
+            if (fresh.IsEmpty)
+            {
+                return;
+            }
+
+            var kept = _clean.Keep(surface, lease.GrContext, fresh, whole);
+            if (kept is null)
+            {
+                return;
+            }
+
+            // The dirty region, plus as far as its glow and fringes reach.
+            var reach = (int)Math.Ceiling(CrtPainter.GlowSpread(_look) * 3) + 2;
+            var taken = fresh;
+            taken.Inflate(reach, reach);
+            taken.Intersect(whole);
+            // All of it: a part would be copied out, where the whole shares the kept image's pixels.
+            using var image = kept.Snapshot();
+            if (image is null)
+            {
+                return;
+            }
+
+            canvas.Save();
+            canvas.ClipRect(SKRect.Create(0, 0, (float)_bounds.Width, (float)_bounds.Height));
+            // Screens inside this one draw themselves, and were drawn before it.
+            var inner = _inner.Select(own => canvas.TotalMatrix.MapRect(new SKRect((float)own.Left, (float)own.Top, (float)own.Right, (float)own.Bottom))).ToArray();
+            canvas.ResetMatrix();
+            foreach (var own in inner)
+            {
+                canvas.ClipRect(own, SKClipOperation.Difference);
+            }
+
+
+            CrtPainter.Paint(canvas, lease.GrContext, image, whole.Location, taken, screen, SKShaderTileMode.Clamp, _look, _time, _onLight, _clean.Scratch, _sinceJolt);
+
+            canvas.Restore();
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public bool Equals(ICustomDrawOperation? other)
+        {
+            return other is CrtDrawOperation operation && operation._bounds == _bounds && operation._look == _look && operation._time.Equals(_time) && operation._onLight == _onLight;
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is ICustomDrawOperation operation && Equals(operation);
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(_bounds, _look, _time, _onLight);
+        }
+    }
+}

@@ -8,11 +8,14 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Shared by the packages. Authors, a licence and the repository's address are still to be added
-       before the first publish: nuget.org shows them, and they can't be changed on a published version. -->
+  <!-- Shared by the packages. nuget.org shows these, and they can't be changed on a published version. -->
   <PropertyGroup>
-    <Description>Makes a picture look like a photograph of an LCD or CRT screen: pixel grid or scan lines, colour fringing, glow, grain and a CRT's unsteadiness.</Description>
-    <PackageTags>avalonia;skiasharp;shader;crt;lcd;scanlines;retro</PackageTags>
+    <Authors>Chris Stone</Authors>
+    <RepositoryUrl>https://github.com/fuzzcan/AvaloniaCrt</RepositoryUrl>
+    <Copyright>Copyright (c) 2026 Chris Stone</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Makes a picture look as if filmed off a CRT, by following what the tube does: beams sweeping scan lines, a mask over the phosphors, colour fringing, glow, phosphor trails and a weaving picture.</Description>
+    <PackageTags>avalonia;skiasharp;shader;crt;scanlines;retro</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Not every public member has a doc comment -->

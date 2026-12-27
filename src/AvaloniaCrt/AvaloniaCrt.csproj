@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- For Avalonia 12. AvaloniaCRT.Avalonia11 builds the same sources for Avalonia 11. -->
+  <!-- For Avalonia 12. AvaloniaCrt.Avalonia11 builds the same sources for Avalonia 11. -->
   <PropertyGroup>
-    <RootNamespace>AvaloniaCRT</RootNamespace>
+    <RootNamespace>AvaloniaCrt</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageId>AvaloniaCRT</PackageId>
+    <PackageId>AvaloniaCrt</PackageId>
     <DefineConstants>$(DefineConstants);AVALONIA12</DefineConstants>
   </PropertyGroup>
 
@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AvaloniaCRT.Skia\AvaloniaCRT.Skia.csproj" />
+    <ProjectReference Include="..\AvaloniaCrt.Skia\AvaloniaCrt.Skia.csproj" />
   </ItemGroup>
 
 </Project>

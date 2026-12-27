@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <RootNamespace>AvaloniaCRT</RootNamespace>
+    <RootNamespace>AvaloniaCrt</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageId>AvaloniaCRT.Skia</PackageId>
+    <PackageId>AvaloniaCrt.Skia</PackageId>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 

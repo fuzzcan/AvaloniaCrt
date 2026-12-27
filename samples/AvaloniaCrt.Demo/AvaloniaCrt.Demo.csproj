@@ -3,7 +3,7 @@
   <!-- A settings page for trying the effect on a window. The README says how to run it. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>AvaloniaCRT.Demo</RootNamespace>
+    <RootNamespace>AvaloniaCrt.Demo</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\AvaloniaCRT\AvaloniaCRT.csproj" />
+    <ProjectReference Include="..\..\src\AvaloniaCrt\AvaloniaCrt.csproj" />
   </ItemGroup>
 
 </Project>

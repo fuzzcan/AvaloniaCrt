@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- AvaloniaCRT's sources built for Avalonia 11, as a package of its own: a package can't depend on
+  <!-- AvaloniaCrt's sources built for Avalonia 11, as a package of its own: a package can't depend on
        one Avalonia or the other according to which the app uses. -->
   <PropertyGroup>
-    <RootNamespace>AvaloniaCRT</RootNamespace>
+    <RootNamespace>AvaloniaCrt</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageId>AvaloniaCRT.Avalonia11</PackageId>
+    <PackageId>AvaloniaCrt.Avalonia11</PackageId>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\AvaloniaCRT\**\*.cs" Exclude="..\AvaloniaCRT\bin\**;..\AvaloniaCRT\obj\**" LinkBase="" />
+    <Compile Include="..\AvaloniaCrt\**\*.cs" Exclude="..\AvaloniaCrt\bin\**;..\AvaloniaCrt\obj\**" LinkBase="" />
   </ItemGroup>
 
   <ItemGroup>
@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AvaloniaCRT.Skia\AvaloniaCRT.Skia.csproj" />
+    <ProjectReference Include="..\AvaloniaCrt.Skia\AvaloniaCrt.Skia.csproj" />
   </ItemGroup>
 
 </Project>
