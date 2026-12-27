@@ -6,62 +6,75 @@
   <CrtBoundary CoversPopups="True">
     <!-- Scales the content by the interface size setting -->
     <LayoutTransformControl x:Name="Zoom">
-    <Grid RowDefinitions="Auto,*">
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*">
 
       <!-- Stays fixed while the settings scroll below it. Like the settings, it is limited to a
-           readable width and centred in a wider window. -->
-      <StackPanel Grid.Row="0" Margin="24,24,24,16" Spacing="16" MaxWidth="1024">
-        <TextBlock Text="AvaloniaCrt" FontSize="30" FontWeight="Bold" />
-        <TextBlock TextWrapping="Wrap"
-                   Text="The effect is applied to everything in this window, including dropdowns." />
+           readable width and centred in a wider window. The title has the first row.
+           MainView.axaml.cs arranges the other parts: in a narrow window they are in one column,
+           and in a wide one the demo's settings are beside the presets, and the colours are beside
+           the nested display in the last row. -->
+      <Grid x:Name="Header" Grid.Row="0" Margin="24,24,24,28" MaxWidth="1024" ColumnDefinitions="*,*"
+            ColumnSpacing="40" RowSpacing="16">
 
-        <!-- Bright, saturated content that shows the glow and the mask -->
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Border Width="56" Height="32" CornerRadius="4" Background="#FF3B30" />
-          <Border Width="56" Height="32" CornerRadius="4" Background="#34C759" />
-          <Border Width="56" Height="32" CornerRadius="4" Background="#0A84FF" />
-          <Border Width="56" Height="32" CornerRadius="4" Background="#FFD60A" />
-          <Border Width="56" Height="32" CornerRadius="4" Background="White" BorderBrush="Gray" BorderThickness="1" />
-          <Border Width="56" Height="32" CornerRadius="4" Background="Black" BorderBrush="Gray" BorderThickness="1" />
-        </StackPanel>
+        <TextBlock Grid.ColumnSpan="2" Text="AvaloniaCrt" FontSize="30" FontWeight="Bold" />
+
+        <!-- Bright, saturated colours that show the glow and the mask. They share the width equally. -->
+        <Grid x:Name="Swatches" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8" MinHeight="32">
+          <Border Grid.Column="0" CornerRadius="4" Background="#FF3B30" />
+          <Border Grid.Column="1" CornerRadius="4" Background="#34C759" />
+          <Border Grid.Column="2" CornerRadius="4" Background="#0A84FF" />
+          <Border Grid.Column="3" CornerRadius="4" Background="#FFD60A" />
+          <Border Grid.Column="4" CornerRadius="4" Background="White" BorderBrush="Gray" BorderThickness="1" />
+          <Border Grid.Column="5" CornerRadius="4" Background="Black" BorderBrush="Gray" BorderThickness="1" />
+        </Grid>
 
         <!-- A nested boundary with its own settings: a green monochrome display, independent of the settings below -->
-        <CrtBoundary x:Name="Terminal" Preset="IBM 5151" HorizontalAlignment="Left">
-          <Border Background="#0A0A0A" Padding="14,10" Width="420">
+        <CrtBoundary x:Name="Terminal" Preset="IBM 5151">
+          <Border Background="#0A0A0A" Padding="14,10">
             <StackPanel Spacing="2">
               <TextBlock FontFamily="Consolas,Menlo,monospace" Foreground="White" Text="C:\&gt; A nested boundary with its own settings." />
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBlock FontFamily="Consolas,Menlo,monospace" Foreground="White" VerticalAlignment="Center" Text="C:\&gt;" />
-                <Button x:Name="TerminalJoltButton" Content="Jolt this display" />
-              </StackPanel>
+              <TextBlock FontFamily="Consolas,Menlo,monospace" Foreground="White" Text="C:\&gt; _" />
             </StackPanel>
           </Border>
         </CrtBoundary>
-      </StackPanel>
 
-      <ScrollViewer Grid.Row="1">
-        <StackPanel Margin="24,0,24,24" Spacing="16" MaxWidth="1024">
+        <!-- The demo's own settings, and the effect's on/off switch in the same form -->
+        <Grid x:Name="DemoSettings" VerticalAlignment="Top" ColumnDefinitions="150,*" RowDefinitions="Auto,8,Auto,8,Auto">
+          <TextBlock Grid.Row="0" Text="Theme" VerticalAlignment="Center" />
+          <local:WheelSafeComboBox x:Name="ThemeBox" Grid.Row="0" Grid.Column="1" Width="160" SelectedIndex="0">
+            <ComboBoxItem Content="System" />
+            <ComboBoxItem Content="Light" />
+            <ComboBoxItem Content="Dark" />
+          </local:WheelSafeComboBox>
 
-          <!-- The demo's own settings -->
-          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,8,Auto">
-            <TextBlock Grid.Row="0" Text="Theme" VerticalAlignment="Center" />
-            <local:WheelSafeComboBox x:Name="ThemeBox" Grid.Row="0" Grid.Column="1" Width="160" SelectedIndex="0">
-              <ComboBoxItem Content="System" />
-              <ComboBoxItem Content="Light" />
-              <ComboBoxItem Content="Dark" />
-            </local:WheelSafeComboBox>
+          <!-- Ctrl + mouse wheel also changes it, and Ctrl+0 resets it. In the browser these replace the
+               page zoom shortcuts, because Avalonia consumes wheel events over its canvas. -->
+          <TextBlock Grid.Row="2" Text="Interface size" VerticalAlignment="Center" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+            <Slider x:Name="SizeSlider" Width="220" Minimum="0.5" Maximum="2" Value="1" TickFrequency="0.1" IsSnapToTickEnabled="True" />
+            <TextBlock x:Name="SizeText" VerticalAlignment="Center" />
+          </StackPanel>
 
-            <!-- Ctrl + mouse wheel also changes it, and Ctrl+0 resets it. In the browser these replace the
-                 page zoom shortcuts, because Avalonia consumes wheel events over its canvas. -->
-            <TextBlock Grid.Row="2" Text="Interface size" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-              <Slider x:Name="SizeSlider" Width="220" Minimum="0.5" Maximum="2" Value="1" TickFrequency="0.1" IsSnapToTickEnabled="True" />
-              <TextBlock x:Name="SizeText" VerticalAlignment="Center" />
-            </StackPanel>
-          </Grid>
+          <!-- The same setting as the Effect row of the library's settings panel -->
+          <TextBlock Grid.Row="4" Text="Effect" VerticalAlignment="Center" />
+          <ToggleSwitch x:Name="EffectToggle" Grid.Row="4" Grid.Column="1" OnContent="On" OffContent="Off" />
+        </Grid>
 
-          <!-- The library's settings panel, editing the global settings -->
-          <CrtSettingsPanel />
+        <!-- The presets part of the library's settings panel -->
+        <CrtSettingsPanel x:Name="Presets" Part="Presets" VerticalAlignment="Top" />
+      </Grid>
+
+      <!-- Separates the fixed header from the scrolling settings. It spans the whole window, which
+           sets it apart from the dividers between settings, which are only as wide as the content. -->
+      <Border Grid.Row="1" Height="1" Background="Gray" Opacity="0.5" />
+
+      <!-- The scroll viewer is limited to the content's width plus its margins, not only the content
+           inside it, so that its scrollbar is beside the content and not at the window's edge. -->
+      <ScrollViewer Grid.Row="2" MaxWidth="1072">
+        <StackPanel Margin="24,16,24,24" Spacing="16">
+
+          <!-- The rest of the library's settings panel: every individual setting -->
+          <CrtSettingsPanel Part="Details" />
 
         </StackPanel>
       </ScrollViewer>

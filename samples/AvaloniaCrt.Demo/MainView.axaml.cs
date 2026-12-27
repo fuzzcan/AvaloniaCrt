@@ -26,15 +26,57 @@ public partial class MainView : UserControl
         AddHandler(PointerWheelChangedEvent, ZoomWithWheel, RoutingStrategies.Tunnel);
         SetInterfaceSize(1);
 
-        TerminalJoltButton.Click += (_, _) => Terminal.Jolt();
+        EffectToggle.IsCheckedChanged += (_, _) =>
+        {
+            var on = EffectToggle.IsChecked == true;
+            if (Crt.Settings.Enabled != on)
+            {
+                Crt.Use(Crt.Settings with { Enabled = on });
+            }
+        };
+        ShowEnabled();
+
+        Root.SizeChanged += (_, e) => PlaceHeader(e.NewSize.Width >= WideFrom);
+        PlaceHeader(false);
     }
+
+    // The width, at the current interface size, from which the header has two columns.
+    private const double WideFrom = 1000;
+
+    // Arranges the parts of the header below the title. Narrow: the demo's settings, the presets,
+    // the colours and the nested display, in one column. Wide: the demo's settings beside the
+    // presets, then the colours beside the nested display.
+    private void PlaceHeader(bool wide)
+    {
+        Header.RowDefinitions = new RowDefinitions(wide ? "Auto,Auto,Auto" : "Auto,Auto,Auto,Auto,Auto");
+
+        Place(DemoSettings, 1, 0);
+        Place(Presets, wide ? 1 : 2, wide ? 1 : 0);
+        Place(Swatches, wide ? 2 : 3, 0);
+        Place(Terminal, wide ? 2 : 4, wide ? 1 : 0);
+
+        void Place(Control part, int row, int column)
+        {
+            Grid.SetRow(part, row);
+            Grid.SetColumn(part, column);
+            Grid.SetColumnSpan(part, wide ? 1 : 2);
+        }
+    }
+
+    // Shows the effect's on/off state in the header's switch, which other controls can change too.
+    private void ShowEnabled() => EffectToggle.IsChecked = Crt.Settings.Enabled;
+
+    // The scale at an interface size of 100%. The whole interface is enlarged, not only its text,
+    // so that the Fluent theme's 14-point text is 16 and its toggles, sliders and spacing stay in
+    // proportion. Larger text is easier to read through the effect.
+    private const double BaseScale = 16.0 / 14;
 
     // The interface size is a demo setting, not one of the effect's settings. 1 is the designed
     // size.
     private void SetInterfaceSize(double size)
     {
         size = Math.Clamp(Math.Round(size * 10) / 10, SizeSlider.Minimum, SizeSlider.Maximum);
-        Zoom.LayoutTransform = new ScaleTransform(size, size);
+        Zoom.LayoutTransform = new ScaleTransform(size * BaseScale, size * BaseScale);
         SizeSlider.Value = size;
         SizeText.Text = $"{size * 100:0}%";
     }
@@ -44,12 +86,15 @@ public partial class MainView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        Crt.SettingsChanged += ShowEnabled;
+        ShowEnabled();
         TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, ResetSizeWithKey, RoutingStrategies.Tunnel);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         TopLevel.GetTopLevel(this)?.RemoveHandler(KeyDownEvent, ResetSizeWithKey);
+        Crt.SettingsChanged -= ShowEnabled;
         base.OnDetachedFromVisualTree(e);
     }
 
