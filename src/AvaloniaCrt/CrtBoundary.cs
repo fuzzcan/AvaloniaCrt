@@ -290,6 +290,15 @@ public class CrtBoundary : Decorator
         set => SetValue(JoltEveryProperty, value);
     }
 
+    public static readonly StyledProperty<double?> FrameRateProperty = AvaloniaProperty.Register<CrtBoundary, double?>(nameof(FrameRate));
+
+    /// <summary>Overrides <see cref="CrtSettings.FrameRate"/> for this boundary.</summary>
+    public double? FrameRate
+    {
+        get => GetValue(FrameRateProperty);
+        set => SetValue(FrameRateProperty, value);
+    }
+
     /// <summary>Triggers a jolt on this boundary only (see <see cref="Crt.Jolt"/>).</summary>
     public void Jolt() => _layer.JoltOwn();
 
@@ -416,6 +425,11 @@ public class CrtBoundary : Decorator
         if (JoltEvery is { } joltEvery)
         {
             look.JoltEvery = joltEvery;
+        }
+
+        if (FrameRate is { } frameRate)
+        {
+            look.FrameRate = frameRate;
         }
 
         return from is null && look == Crt.Settings ? null : look;

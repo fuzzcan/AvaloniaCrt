@@ -29,6 +29,7 @@ copied with `with`. A settings screen can bind to its properties and pass the re
 | `JoltSize` | 30 | Initial weave amplitude of a jolt, in screen pixels |
 | `JoltLength` | 1.5 | Time a jolt takes to decay, in seconds |
 | `JoltEvery` | 0 | Interval between automatic jolts, in seconds. 0 means jolts happen only when triggered |
+| `FrameRate` | 30 | Redraws per second while the content is not changing. Higher values animate more smoothly and use more GPU time. Applies to `CrtBoundary` only |
 
 Recommended slider ranges are constants on `CrtSettings`, such as `MinLineHeight` and
 `MaxLineHeight`. It also has three phosphor colours: `GreenPhosphor`, `AmberPhosphor` and

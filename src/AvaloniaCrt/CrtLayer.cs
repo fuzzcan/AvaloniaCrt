@@ -18,8 +18,8 @@ namespace AvaloniaCrt;
 /// </summary>
 internal sealed class CrtLayer : Control
 {
-    // A CRT picture is always animated, so the layer redraws at this interval whether or not the
-    // content changed.
+    // A CRT picture is always animated, so the layer redraws at an interval whether or not the
+    // content changed. The interval follows CrtSettings.FrameRate (see OnLookChanged).
     private readonly DispatcherTimer _tubeTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
 
     // The content beneath the layer as rendered, before the effect is applied.
@@ -193,7 +193,14 @@ internal sealed class CrtLayer : Control
 
     private void OnLookChanged()
     {
-        _tubeTimer.IsEnabled = LookNow.Enabled;
+        var look = LookNow;
+        var interval = TimeSpan.FromSeconds(1 / Math.Clamp(look.FrameRate, CrtSettings.MinFrameRate, CrtSettings.MaxFrameRate));
+        if (_tubeTimer.Interval != interval)
+        {
+            _tubeTimer.Interval = interval;
+        }
+
+        _tubeTimer.IsEnabled = look.Enabled;
         InvalidateVisual();
     }
 

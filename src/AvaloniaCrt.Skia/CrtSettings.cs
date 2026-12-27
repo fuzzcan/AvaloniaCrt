@@ -121,6 +121,15 @@ public sealed record CrtSettings
     /// <summary>Interval between automatic jolts, in seconds. 0 means jolts happen only when triggered.</summary>
     public double JoltEvery { get; set; } = 0;
 
+    /// <summary>
+    /// How many times per second the effect is redrawn while the content is not changing. Higher
+    /// values make the animated parts (weave, jolts, the rolling band, trails) move more smoothly and
+    /// use more GPU time. A real tube refreshes at 60 Hz or more. The display's refresh rate limits
+    /// the rate actually reached. Used by <c>CrtBoundary</c>; <see cref="CrtPainter"/> is painted when
+    /// its caller chooses.
+    /// </summary>
+    public double FrameRate { get; set; } = 30;
+
     /// <summary>Serialises the settings to JSON.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, CrtJson.Default.CrtSettings);
 
@@ -170,6 +179,8 @@ public sealed record CrtSettings
     public const double MinJoltLength = 0.1;
     public const double MaxJoltLength = 10;
     public const double MaxJoltEvery = 60;
+    public const double MinFrameRate = 10;
+    public const double MaxFrameRate = 120;
 }
 
 // Source-generated JSON serialisation, which uses no reflection, so the library works when trimmed

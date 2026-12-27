@@ -69,6 +69,7 @@ public class CrtSettingsPanel : UserControl
         AddSlider("Jolt size", "Initial weave amplitude of a jolt, in screen pixels", 0, CrtSettings.MaxJoltSize, l => l.JoltSize, (l, v) => l.JoltSize = v);
         AddSlider("Jolt length", "Time a jolt takes to decay, in seconds", CrtSettings.MinJoltLength, CrtSettings.MaxJoltLength, l => l.JoltLength, (l, v) => l.JoltLength = v);
         AddSlider("Jolt every", "Interval between automatic jolts, in seconds; 0 means only when triggered", 0, CrtSettings.MaxJoltEvery, l => l.JoltEvery, (l, v) => l.JoltEvery = v);
+        AddSlider("Frame rate", "Redraws per second while the content is not changing: higher is smoother and uses more GPU time", CrtSettings.MinFrameRate, CrtSettings.MaxFrameRate, l => l.FrameRate, (l, v) => l.FrameRate = Math.Round(v));
 
         var restore = new Button { Content = "Restore Defaults" };
         restore.Click += (_, _) => Change(look => new CrtSettings { Enabled = look.Enabled });
@@ -268,7 +269,8 @@ public class CrtSettingsPanel : UserControl
     }
 
     // The preset picker, with the save and load buttons beside it. Applying a preset keeps the
-    // current Enabled state. The preset stays selected for as long as the settings still equal it.
+    // current Enabled state and frame rate, which are not properties of a device. The preset stays
+    // selected for as long as the other settings still equal it.
     private void AddPresets()
     {
         var presets = new Dropdown { Width = 220, PlaceholderText = "Custom", ItemsSource = CrtPresets.All };
@@ -276,7 +278,7 @@ public class CrtSettingsPanel : UserControl
         {
             if (presets.SelectedItem is CrtPreset preset)
             {
-                Change(look => preset.Settings with { Enabled = look.Enabled });
+                Change(look => preset.Settings with { Enabled = look.Enabled, FrameRate = look.FrameRate });
             }
         };
         var load = new Button { Content = "Load…" };
@@ -292,7 +294,7 @@ public class CrtSettingsPanel : UserControl
         _show.Add(look =>
         {
             var same = look with { Enabled = true };
-            var preset = CrtPresets.All.FirstOrDefault(preset => preset.Settings == same);
+            var preset = CrtPresets.All.FirstOrDefault(preset => preset.Settings with { FrameRate = look.FrameRate } == same);
             presets.SelectedItem = preset;
             note.Text = preset?.Description ?? "Custom settings.";
         });
