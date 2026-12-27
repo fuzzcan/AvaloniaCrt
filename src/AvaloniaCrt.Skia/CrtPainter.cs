@@ -580,7 +580,11 @@ public static class CrtPainter
 
             // Add the light scattered inside the glass, except where the picture is transparent
             // (outside a window's rounded corners). On a light background it darkens instead.
-            half3 glow = u_glow.eval(p).rgb * half(u_glowStrength);
+            // The glow is made from the picture before it is displaced, so it is sampled where the
+            // weave moves this scanline to. Otherwise a jolt would leave the glow behind at the
+            // picture's resting position.
+            float line = floor((p.y - u_origin.y) / u_lineHeight);
+            half3 glow = u_glow.eval(p + float2(weaveOf(line), 0.0)).rgb * half(u_glowStrength);
             glow = mix(glow, dot(glow, half3(0.299, 0.587, 0.114)) * half3(u_phosphor), half(u_mono));
             half3 lit = colour + (glow * (half3(alpha) - colour));
             half3 inked = colour * (1.0 - glow);
